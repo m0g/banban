@@ -30,7 +30,7 @@
   autoclose
   outsideclose
   on:close={handleClose}
-  bodyClass="bg-slate-500 p-4 md:p-5 space-y-4 flex-1 rounded-lg text-white min-h-96"
+  classes={{ body: "bg-slate-500 p-4 md:p-5 space-y-4 flex-1 rounded-lg text-white min-h-96" }}
   backdropClass="fixed inset-0 z-40 bg-gray-900 bg-opacity-50"
   dialogClass="fixed top-0 md:inset-0 z-50 w-full p-4 flex overflow-y-auto justify-center items-center max-h-full"
   defaultClass=""

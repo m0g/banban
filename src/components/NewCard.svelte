@@ -1,7 +1,7 @@
 <script>
   import { getContext } from 'svelte';
   import { Input, Button } from 'flowbite-svelte';
-  import { PlusSolid } from 'flowbite-svelte-icons';
+  import { PlusOutline } from 'flowbite-svelte-icons';
   import { enhance } from '$app/forms';
   import { clickOutside } from '$lib/helpers';
 
@@ -45,7 +45,7 @@
       e.stopPropagation();
     }}
   >
-    <PlusSolid />
+    <PlusOutline />
     <span>Add a card</span>
   </div>
 {/if}

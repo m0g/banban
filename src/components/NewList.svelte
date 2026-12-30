@@ -1,7 +1,7 @@
 <script>
   import { getContext } from 'svelte';
   import { Input, Button } from 'flowbite-svelte';
-  import { PlusSolid } from 'flowbite-svelte-icons';
+  import { PlusOutline } from 'flowbite-svelte-icons';
   import { enhance } from '$app/forms';
   import { clickOutside } from '$lib/helpers';
 
@@ -43,7 +43,7 @@
     class="z-10 flex min-w-60 shrink cursor-pointer flex-row gap-x-2 rounded-lg bg-slate-200 px-6 py-4"
     onclick={onClick}
   >
-    <PlusSolid />
+    <PlusOutline />
     <span>Add another listttt</span>
   </button>
 {/if}

@@ -1,6 +1,6 @@
 <script>
   import { goto } from '$app/navigation';
-  import { TextSizeSolid, PaperClipSolid, AnnotationSolid } from 'flowbite-svelte-icons';
+  import { TextSizeOutline, PaperClipOutline, AnnotationSolid } from 'flowbite-svelte-icons';
   import { longpress } from '$lib/helpers';
   import ChecklistIcon from './ChecklistIcon.svelte';
 
@@ -25,10 +25,10 @@
   <div class="flex flex-row">
     <div class="flex-grow">{card.name}</div>
     {#if card.desc}
-      <TextSizeSolid />
+      <TextSizeOutline />
     {/if}
     {#if card.attachments.length > 0}
-      <PaperClipSolid />
+      <PaperClipOutline />
     {/if}
     {#if card.comments.length > 0}
       <AnnotationSolid />
