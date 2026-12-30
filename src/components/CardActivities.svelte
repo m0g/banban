@@ -12,8 +12,8 @@
   let { card, user } = $props();
 </script>
 
-<div class="flex flex-col gap-3">
-  <div class="flex flex-row items-center gap-2">
+<div class="flex flex-col gap-4">
+  <div class="flex items-start gap-3">
     <UserAvatar {user} />
     <CommentText cardId={card.id} />
   </div>

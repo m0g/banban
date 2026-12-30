@@ -37,7 +37,8 @@ npm run db:deploy  # Apply existing migrations
 
 BanBan is a Kanban board application built with SvelteKit, featuring:
 
-- **Frontend**: SvelteKit 3, Svelte 5 runes, Tailwind CSS 4 and Flowbite Svelte components
+- **Frontend**: SvelteKit 3, Svelte 5 runes, Tailwind CSS 4, bits-ui (headless components) and Lucide
+  icons. `@lucide/svelte` is pinned to 1.96.0: the files of 1.97.0 do not match its `exports`
 - **Backend**: SvelteKit form actions and API routes
 - **Database**: SQLite with Prisma 7 (`better-sqlite3` driver adapter). Stay on 7: SQLite support in
   Prisma 8 is still in early access
@@ -48,6 +49,8 @@ BanBan is a Kanban board application built with SvelteKit, featuring:
 ### Key Directory Structure
 
 - `src/components/` - Reusable Svelte components (Board, Card, List, etc.)
+- `src/components/ui/` - Design system: Button, Input, Field, Dialog, and `styles.js` for the class names
+  given to bits-ui parts
 - `src/routes/` - SvelteKit routes with API endpoints and pages
 - `src/lib/server/` - Server-side utilities (auth, database)
 - `prisma/` - Database schema and migrations
@@ -85,7 +88,11 @@ Core entities managed by Prisma:
 ### Component conventions
 
 - Use attachments (`{@attach}`) rather than actions (`use:`), which are deprecated
-- Flowbite modals are native `<dialog>` elements: render popovers inside of them
+- Use the design tokens of `src/app.css` (`canvas`, `surface`, `raised`, `line`, `ink`, `muted`...)
+  rather than raw Tailwind grays. The app is always dark
+- Boards and avatars get their color from their id: set `--hue` with `hueOf` (`src/lib/helpers.js`)
+- bits-ui closes dialogs on Escape: use the `escapeKey` attachment on forms that Escape should only cancel
+- Import icons one by one: `@lucide/svelte/icons/<name>`
 - `svelte-dnd-action` does not start a drag from `<button>` elements
 
 ## Testing

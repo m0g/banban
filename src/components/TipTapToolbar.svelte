@@ -1,75 +1,126 @@
 <script>
-  import { GradientButton } from 'flowbite-svelte';
-  import { CodeOutline, LetterBoldOutline } from 'flowbite-svelte-icons';
+  import Bold from '@lucide/svelte/icons/bold';
+  import Code from '@lucide/svelte/icons/code';
+  import Heading1 from '@lucide/svelte/icons/heading-1';
+  import Heading2 from '@lucide/svelte/icons/heading-2';
+  import Link from '@lucide/svelte/icons/link';
+  import Pilcrow from '@lucide/svelte/icons/pilcrow';
+  import Strikethrough from '@lucide/svelte/icons/strikethrough';
+  import { Popover } from 'bits-ui';
+  import Button from './ui/Button.svelte';
+  import Input from './ui/Input.svelte';
+  import { floatingClass } from './ui/styles.js';
 
   /** @type {{ current: { editor: import('@tiptap/core').Editor } }} */
   let { current } = $props();
+  let linkOpen = $state(false);
+  let url = $state('');
 
   const chain = () => current.editor.chain().focus();
 
-  function setLink() {
-    const url = window.prompt('URL', current.editor.getAttributes('link').href);
-
-    if (url === null) return; // cancelled
-
-    if (url === '') {
-      chain().extendMarkRange('link').unsetLink().run();
-    } else {
-      chain().extendMarkRange('link').setLink({ href: url }).run();
+  const buttons = $derived([
+    {
+      label: 'Heading 1',
+      Icon: Heading1,
+      active: current.editor.isActive('heading', { level: 1 }),
+      onclick: () => chain().toggleHeading({ level: 1 }).run()
+    },
+    {
+      label: 'Heading 2',
+      Icon: Heading2,
+      active: current.editor.isActive('heading', { level: 2 }),
+      onclick: () => chain().toggleHeading({ level: 2 }).run()
+    },
+    {
+      label: 'Paragraph',
+      Icon: Pilcrow,
+      active: current.editor.isActive('paragraph'),
+      onclick: () => chain().setParagraph().run()
+    },
+    {
+      label: 'Bold',
+      Icon: Bold,
+      active: current.editor.isActive('bold'),
+      onclick: () => chain().toggleBold().run()
+    },
+    {
+      label: 'Strikethrough',
+      Icon: Strikethrough,
+      active: current.editor.isActive('strike'),
+      onclick: () => chain().toggleStrike().run()
+    },
+    {
+      label: 'Code block',
+      Icon: Code,
+      active: current.editor.isActive('codeBlock'),
+      onclick: () => chain().toggleCodeBlock().run()
     }
+  ]);
+
+  /** @param {boolean} active */
+  const toggleClass = (active) => [
+    'inline-flex size-8 items-center justify-center rounded-md transition-colors',
+    active ? 'bg-white/15 text-ink' : 'text-muted hover:bg-white/10 hover:text-ink'
+  ];
+
+  /** @param {boolean} open */
+  function onLinkOpenChange(open) {
+    if (open) url = current.editor.getAttributes('link').href ?? '';
+  }
+
+  /** @param {SubmitEvent} e */
+  function onLinkSubmit(e) {
+    e.preventDefault();
+    const href = url.trim();
+    const link = chain().extendMarkRange('link');
+    (href ? link.setLink({ href }) : link.unsetLink()).run();
+    linkOpen = false;
   }
 </script>
 
-{#snippet button(
-  /** @type {string} */ label,
-  /** @type {boolean} */ active,
-  /** @type {() => void} */ onclick,
-  /** @type {import('svelte').Snippet} */ content
-)}
-  <GradientButton size="xs" color="cyan" outline={!active} aria-label={label} {onclick}>
-    {@render content()}
-  </GradientButton>
-{/snippet}
-
-{#snippet h1()}H1{/snippet}
-{#snippet h2()}H2{/snippet}
-{#snippet paragraph()}P{/snippet}
-{#snippet bold()}<LetterBoldOutline />{/snippet}
-{#snippet strike()}<span class="line-through">S</span>{/snippet}
-{#snippet link()}Link{/snippet}
-{#snippet code()}<CodeOutline />{/snippet}
-
-<div class="flex flex-row gap-4 border-b px-4 py-2">
-  {@render button(
-    'Heading 1',
-    current.editor.isActive('heading', { level: 1 }),
-    () => chain().toggleHeading({ level: 1 }).run(),
-    h1
-  )}
-  {@render button(
-    'Heading 2',
-    current.editor.isActive('heading', { level: 2 }),
-    () => chain().toggleHeading({ level: 2 }).run(),
-    h2
-  )}
-  {@render button(
-    'Paragraph',
-    current.editor.isActive('paragraph'),
-    () => chain().setParagraph().run(),
-    paragraph
-  )}
-  {@render button('Bold', current.editor.isActive('bold'), () => chain().toggleBold().run(), bold)}
-  {@render button(
-    'Strikethrough',
-    current.editor.isActive('strike'),
-    () => chain().toggleStrike().run(),
-    strike
-  )}
-  {@render button('Link', current.editor.isActive('link'), setLink, link)}
-  {@render button(
-    'Code block',
-    current.editor.isActive('codeBlock'),
-    () => chain().toggleCodeBlock().run(),
-    code
-  )}
+<div class="flex flex-wrap gap-0.5 border-b border-line p-1" role="toolbar" aria-label="Formatting">
+  {#each buttons as { label, Icon, active, onclick } (label)}
+    <button
+      type="button"
+      class={toggleClass(active)}
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      {onclick}
+    >
+      <Icon class="size-4" />
+    </button>
+  {/each}
+  <Popover.Root bind:open={linkOpen} onOpenChange={onLinkOpenChange}>
+    <Popover.Trigger
+      class={toggleClass(current.editor.isActive('link'))}
+      aria-label="Link"
+      title="Link"
+    >
+      <Link class="size-4" />
+    </Popover.Trigger>
+    <Popover.Portal>
+      <!-- The editor takes the focus back by itself -->
+      <Popover.Content
+        class={[floatingClass, 'w-80 p-3']}
+        align="start"
+        sideOffset={6}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          current.editor.commands.focus();
+        }}
+      >
+        <form class="flex gap-2" onsubmit={onLinkSubmit}>
+          <Input
+            type="text"
+            inputmode="url"
+            placeholder="https://"
+            aria-label="Link address, empty to remove the link"
+            bind:value={url}
+          />
+          <Button type="submit">Apply</Button>
+        </form>
+      </Popover.Content>
+    </Popover.Portal>
+  </Popover.Root>
 </div>

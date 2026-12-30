@@ -27,7 +27,10 @@
   <TipTap value={card.desc} {onSubmit} onCancel={() => (showForm = false)} />
 {:else}
   <div
-    class="editor-prose cursor-pointer"
+    class={[
+      'editor-prose -mx-2 rounded-lg px-2 py-1 transition-colors hover:bg-white/5',
+      !card.desc && 'text-muted'
+    ]}
     role="button"
     tabindex="0"
     onclick={onOpen}
@@ -37,7 +40,7 @@
       <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized in getCardView -->
       {@html card.desc}
     {:else}
-      <span>Add a more detailed description...</span>
+      <span>Add a more detailed description…</span>
     {/if}
   </div>
 {/if}

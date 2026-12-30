@@ -17,15 +17,15 @@
 </script>
 
 {#if showForm}
-  <div class="flex flex-col gap-2">
+  <div class="min-w-0 grow">
     <TipTap value="" {onSubmit} onCancel={() => (showForm = false)} />
   </div>
 {:else}
   <button
     type="button"
-    class="grow cursor-pointer rounded-lg bg-gray-600 px-2 py-1 text-left text-gray-400"
+    class="h-9 grow rounded-lg border border-line bg-canvas px-3 text-left text-sm text-muted transition-colors hover:border-white/20"
     onclick={() => (showForm = true)}
   >
-    Write a comment...
+    Write a comment…
   </button>
 {/if}

@@ -1,9 +1,9 @@
 <script>
   import { Editor } from '@tiptap/core';
   import StarterKit from '@tiptap/starter-kit';
-  import { Button } from 'flowbite-svelte';
   import { onMount } from 'svelte';
   import TipTapToolbar from './TipTapToolbar.svelte';
+  import Button from './ui/Button.svelte';
 
   /** @type {{ value: string, onSubmit: (html: string) => void, onCancel: () => void }} */
   let { value, onSubmit, onCancel } = $props();
@@ -17,7 +17,7 @@
     const editor = new Editor({
       element,
       extensions: [StarterKit],
-      editorProps: { attributes: { class: 'editor-prose mx-4 my-2' } },
+      editorProps: { attributes: { class: 'editor-prose min-h-24 px-3 py-2' } },
       content: value,
       onTransaction: ({ editor, transaction }) => {
         // Unmounting a focused editor blurs it while Svelte is rendering, when state cannot change
@@ -50,13 +50,19 @@
   }
 </script>
 
-<div class="rounded-lg border-2" role="presentation" onkeydowncapture={onkeydown}>
-  {#if current}
-    <TipTapToolbar {current} />
-  {/if}
-  <div bind:this={element}></div>
-</div>
-<div class="flex flex-row gap-4">
-  <Button onclick={submit}>Save</Button>
-  <Button color="alternative" onclick={onCancel}>Cancel</Button>
+<div class="flex flex-col gap-2">
+  <div
+    class="rounded-lg border border-line bg-canvas focus-within:border-primary-500"
+    role="presentation"
+    onkeydowncapture={onkeydown}
+  >
+    {#if current}
+      <TipTapToolbar {current} />
+    {/if}
+    <div bind:this={element}></div>
+  </div>
+  <div class="flex gap-1">
+    <Button size="sm" onclick={submit}>Save</Button>
+    <Button size="sm" variant="ghost" onclick={onCancel}>Cancel</Button>
+  </div>
 </div>

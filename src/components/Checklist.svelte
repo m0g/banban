@@ -1,49 +1,81 @@
 <script>
+  import SquareCheckBig from '@lucide/svelte/icons/square-check-big';
+  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import { Progress } from 'bits-ui';
   import { refreshAll } from '$app/navigation';
-  import { Button, Popover } from 'flowbite-svelte';
-  import { CheckCircleOutline } from 'flowbite-svelte-icons';
   import { send } from '#lib/api.js';
   import CheckItem from './CheckItem.svelte';
+  import ConfirmModal from './ConfirmModal.svelte';
   import EditableName from './EditableName.svelte';
   import NewCheckItem from './NewCheckItem.svelte';
+  import Button from './ui/Button.svelte';
 
   /** @type {{ checklist: import('#lib/types.d.ts').CheckListData }} */
   let { checklist } = $props();
+  let confirming = $state(false);
   const url = $derived(`/checklists/${checklist.id}`);
+  const total = $derived(checklist.checkItems.length);
+  const completed = $derived(
+    checklist.checkItems.filter(({ state }) => state === 'complete').length
+  );
 
   async function onConfirm() {
-    if (await send('DELETE', url)) await refreshAll();
+    if (await send('DELETE', url)) {
+      confirming = false;
+      await refreshAll();
+    }
   }
 </script>
 
-<div class="flex grow flex-row gap-2">
-  <CheckCircleOutline class="h-8 w-8" />
-  <div class="flex grow flex-col gap-2">
-    <div class="flex">
-      <EditableName
-        name={checklist.name}
-        {url}
-        placeholder="Enter checklist title"
-        class="text-xl font-bold"
-      />
-      <!-- Without triggeredBy, the trigger of a popover is the element before it -->
-      <Button color="alternative">Delete</Button>
-      <Popover
-        class="w-64 text-sm font-light"
-        title="Delete checklist?"
-        trigger="click"
-        placement="bottom"
-        arrow={false}
-      >
-        <div class="flex flex-col gap-2">
-          <div>Deleting a checklist is permanent and there is no way to get it back.</div>
-          <Button color="red" onclick={onConfirm}>Yes, I'm sure</Button>
-        </div>
-      </Popover>
+<section class="flex flex-col gap-2">
+  <div class="flex items-center gap-2.5">
+    <SquareCheckBig class="size-4.5 shrink-0 text-muted" />
+    <EditableName
+      name={checklist.name}
+      {url}
+      placeholder="Enter checklist title"
+      class="font-bold"
+    />
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Delete checklist"
+      onclick={() => (confirming = true)}
+    >
+      <Trash2 class="size-4" />
+    </Button>
+  </div>
+  <div class="flex flex-col gap-2 sm:pl-7">
+    {#if total > 0}
+      <div class="flex items-center gap-3 text-xs text-muted tabular-nums">
+        <Progress.Root
+          value={completed}
+          max={total}
+          aria-label="Completed items"
+          class="h-1.5 grow overflow-hidden rounded-full bg-white/10"
+        >
+          <div
+            class={[
+              'h-full rounded-full transition-[width] duration-300',
+              completed === total ? 'bg-success' : 'bg-primary-500'
+            ]}
+            style:width={`${(completed / total) * 100}%`}
+          ></div>
+        </Progress.Root>
+        {completed}/{total}
+      </div>
+    {/if}
+    <div class="flex flex-col">
+      {#each checklist.checkItems as checkItem (checkItem.id)}
+        <CheckItem {checkItem} />
+      {/each}
     </div>
-    {#each checklist.checkItems as checkItem (checkItem.id)}
-      <CheckItem {checkItem} />
-    {/each}
     <NewCheckItem checkListId={checklist.id} />
   </div>
-</div>
+</section>
+<ConfirmModal
+  bind:open={confirming}
+  title="Delete this checklist?"
+  message="Its items are deleted too, and there is no way to get them back."
+  {onConfirm}
+/>

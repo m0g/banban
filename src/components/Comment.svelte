@@ -15,21 +15,22 @@
   }
 </script>
 
-<div class="grow rounded-lg bg-gray-600 px-2 py-1">
+<div class="editor-prose rounded-lg rounded-tl-sm bg-raised px-3 py-2 shadow-card">
   <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized in getCardView -->
   {@html comment.text}
 </div>
 {#if canDelete}
   <button
     type="button"
-    class="cursor-pointer text-sm underline underline-offset-2"
+    class="self-start rounded-sm text-xs text-muted hover:text-ink hover:underline"
     onclick={() => (confirming = true)}
   >
     Delete
   </button>
   <ConfirmModal
     bind:open={confirming}
-    message="Are you sure you want to delete this comment?"
+    title="Delete this comment?"
+    message="There is no way to get it back."
     {onConfirm}
   />
 {/if}

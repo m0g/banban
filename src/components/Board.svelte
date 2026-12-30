@@ -4,11 +4,13 @@
   import { dndzone } from 'svelte-dnd-action';
   import { refreshAll } from '$app/navigation';
   import { send } from '#lib/api.js';
-  import { nextPosition, positionAt } from '#lib/helpers.js';
+  import { hueOf, nextPosition, positionAt } from '#lib/helpers.js';
+  import AvatarStack from './AvatarStack.svelte';
   import CardModal from './CardModal.svelte';
   import Header from './Header.svelte';
   import List from './List.svelte';
   import NewList from './NewList.svelte';
+  import ShareBoardModal from './ShareBoardModal.svelte';
 
   /**
    * @typedef {import('#lib/types.d.ts').ListData} ListData
@@ -86,17 +88,20 @@
   }
 </script>
 
-<div class="page flex grow flex-col bg-linear-to-r from-cyan-500 to-blue-500">
-  <Header name={board.name} {board} {users} />
-  <div class="relative flex grow items-start gap-x-2 overflow-x-auto p-2">
+<main class="board-tint flex min-h-0 grow flex-col" style:--hue={hueOf(board.id)}>
+  <Header name={board.name}>
+    <AvatarStack users={board.users} />
+    <ShareBoardModal {board} {users} />
+  </Header>
+  <div class="flex min-h-0 grow items-start gap-x-3 overflow-x-auto px-4 pt-1 pb-4 sm:px-5">
     <section
-      class="flex items-start gap-x-2 self-stretch"
+      class={['flex items-start gap-x-3 self-stretch', lists.length === 0 && 'hidden']}
       {@attach fromAction(dndzone, () => ({
         items: lists,
         flipDurationMs,
         type: 'lists',
         dragDisabled: isTouch && !listDragEnabled,
-        dropTargetStyle: { outline: 'rgba(255, 255, 255, 0.7) solid 2px' }
+        dropTargetStyle: {}
       }))}
       onconsider={onListsConsider}
       onfinalize={onListsFinalize}
@@ -115,16 +120,10 @@
     </section>
     <NewList boardId={board.id} pos={nextPosition(lists)} />
   </div>
-</div>
+</main>
 
 {#if card && user}
   {#key card.id}
     <CardModal {card} {user} />
   {/key}
 {/if}
-
-<style>
-  .page {
-    max-height: calc(100% - 64px);
-  }
-</style>

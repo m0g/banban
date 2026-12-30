@@ -1,5 +1,4 @@
 <script>
-  import Header from '#components/Header.svelte';
   import UserAvatar from '#components/UserAvatar.svelte';
 
   /** @type {import('./$types').PageProps} */
@@ -10,9 +9,7 @@
   <title>Profile | BanBan</title>
 </svelte:head>
 
-<main class="flex grow flex-col bg-linear-to-r from-lime-500 to-green-500">
-  <Header name={data.profile.name} />
-  <div class="flex justify-center py-10">
-    <UserAvatar user={data.profile} class="h-48 w-48" />
-  </div>
+<main class="flex min-h-0 grow flex-col items-center gap-5 overflow-y-auto px-4 py-[12vh]">
+  <UserAvatar user={data.profile} class="size-40 text-5xl" />
+  <h1 class="text-center text-2xl font-bold tracking-tight wrap-anywhere">{data.profile.name}</h1>
 </main>

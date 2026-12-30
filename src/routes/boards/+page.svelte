@@ -1,5 +1,5 @@
 <script>
-  import { Card } from 'flowbite-svelte';
+  import BoardTile from '#components/BoardTile.svelte';
   import Header from '#components/Header.svelte';
   import NewBoard from '#components/NewBoard.svelte';
 
@@ -11,12 +11,22 @@
   <title>Boards | BanBan</title>
 </svelte:head>
 
-<main class="flex grow flex-col bg-linear-to-r from-amber-500 to-yellow-500">
-  <Header name="Boards" />
-  <div class="flex flex-wrap gap-4 p-2">
-    {#each data.boards as board (board.id)}
-      <Card href={`/boards/${board.id}`} class="h-48 w-72 p-6">{board.name}</Card>
-    {/each}
-    <NewBoard />
+<main class="min-h-0 grow overflow-y-auto">
+  <div class="mx-auto max-w-6xl py-6">
+    <Header name="Boards"><NewBoard /></Header>
+    {#if data.boards.length > 0}
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4 px-4 py-3 sm:px-5">
+        {#each data.boards as board (board.id)}
+          <BoardTile {board} />
+        {/each}
+      </div>
+    {:else}
+      <div
+        class="mx-4 mt-3 rounded-xl border border-dashed border-white/20 px-6 py-16 text-center sm:mx-5"
+      >
+        <h2 class="font-bold">No boards yet</h2>
+        <p class="mt-1 text-sm text-muted">Create one to start organizing your work into lists.</p>
+      </div>
+    {/if}
   </div>
 </main>

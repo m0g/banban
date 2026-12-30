@@ -1,40 +1,40 @@
 <script>
+  import SquareCheckBig from '@lucide/svelte/icons/square-check-big';
+  import { Popover } from 'bits-ui';
   import { enhance } from '$app/forms';
-  import { Button, Input, Popover } from 'flowbite-svelte';
-  import { CheckCircleSolid } from 'flowbite-svelte-icons';
   import { stayOnPage } from '#lib/api.js';
+  import Button from './ui/Button.svelte';
+  import Input from './ui/Input.svelte';
+  import { buttonClass, floatingClass } from './ui/styles.js';
 
   /** @type {{ cardId: string }} */
   let { cardId } = $props();
-  let isOpen = $state(false);
+  let open = $state(false);
 </script>
 
-<Button color="blue" class="relative w-full">
-  <CheckCircleSolid class="absolute left-4 h-4 w-4" /> Checklist
-</Button>
-<Popover
-  bind:isOpen
-  class="w-64 text-sm font-light"
-  title="Add checklist"
-  trigger="click"
-  placement="bottom"
-  arrow={false}
->
-  <form
-    class="flex flex-col gap-y-2"
-    action="/checklists"
-    method="post"
-    {@attach enhance(stayOnPage(() => (isOpen = false)))}
-  >
-    <Input
-      type="text"
-      name="name"
-      placeholder="Enter checklist title"
-      required
-      maxlength={255}
-      autofocus
-    />
-    <input type="hidden" name="cardId" value={cardId} />
-    <Button type="submit">Add checklist</Button>
-  </form>
-</Popover>
+<Popover.Root bind:open>
+  <Popover.Trigger class={[buttonClass('secondary'), 'sm:justify-start']}>
+    <SquareCheckBig class="size-4" /> Add checklist
+  </Popover.Trigger>
+  <Popover.Portal>
+    <Popover.Content class={[floatingClass, 'w-72 p-3']} align="start" sideOffset={6}>
+      <form
+        class="flex flex-col gap-2"
+        action="/checklists"
+        method="post"
+        {@attach enhance(stayOnPage(() => (open = false)))}
+      >
+        <Input
+          type="text"
+          name="name"
+          placeholder="Enter checklist title"
+          aria-label="Checklist title"
+          required
+          maxlength={255}
+        />
+        <input type="hidden" name="cardId" value={cardId} />
+        <Button type="submit" size="sm" class="self-start">Add checklist</Button>
+      </form>
+    </Popover.Content>
+  </Popover.Portal>
+</Popover.Root>

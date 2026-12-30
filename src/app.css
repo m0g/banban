@@ -1,5 +1,18 @@
 @import 'tailwindcss';
 
+@plugin '@tailwindcss/typography';
+
+/* The app is always dark: follow the `dark` class on <body>, not the OS preference */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/satoshi.ttf') format('truetype');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --color-primary-50: #fff5f2;
   --color-primary-100: #fff1ee;
@@ -12,27 +25,117 @@
   --color-primary-800: #cc4522;
   --color-primary-900: #a5371b;
 
-  --font-sans: Satoshi, sans-serif;
+  /* Surfaces, from the furthest to the closest */
+  --color-canvas: oklch(0.18 0.014 262);
+  --color-surface: oklch(0.22 0.016 262);
+  --color-raised: oklch(0.275 0.018 262);
+  --color-hover: oklch(0.325 0.02 262);
+  --color-line: oklch(1 0 0 / 0.1);
 
-  --z-index-60: 60;
+  --color-ink: oklch(0.95 0.005 262);
+  --color-muted: oklch(0.74 0.016 262);
+
+  --color-danger: oklch(0.53 0.19 20);
+  --color-danger-ink: oklch(0.78 0.13 20);
+  --color-success: oklch(0.8 0.14 155);
+
+  --font-sans: Satoshi, ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3), inset 0 1px 0 oklch(1 0 0 / 0.05);
+  --shadow-float: 0 16px 40px -8px oklch(0 0 0 / 0.6), 0 2px 8px oklch(0 0 0 / 0.3);
+
+  --animate-pop-in: pop-in 140ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-pop-out: pop-out 100ms ease-in forwards;
+  --animate-fade-in: fade-in 140ms ease-out;
+  --animate-fade-out: fade-out 100ms ease-in forwards;
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+  @keyframes pop-out {
+    to {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
 }
 
-@source '../node_modules/flowbite-svelte/dist';
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+  }
 
-@plugin '@tailwindcss/typography';
+  body {
+    @apply bg-canvas text-ink;
+  }
 
-/* The app is always dark: follow the `dark` class on <body>, not the OS preference */
-@custom-variant dark (&:where(.dark, .dark *));
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
 
-@font-face {
-  font-family: 'Satoshi';
-  src: url('/satoshi.ttf') format('truetype');
-  font-weight: normal;
-  font-style: normal;
+  :focus-visible {
+    outline: 2px solid var(--color-primary-500);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(1 0 0 / 0.18) transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
 }
 
 @layer components {
   .editor-prose {
-    @apply prose-sm focus:outline-none sm:prose-base dark:prose-invert prose-h1:my-0 prose-h2:my-0 prose-p:my-1 prose-a:text-primary-500 prose-pre:bg-gray-700 prose-ul:my-2 prose-ul:list-disc prose-li:my-0;
+    @apply prose prose-sm max-w-none wrap-anywhere prose-invert focus:outline-none prose-headings:mt-3 prose-headings:mb-1 prose-headings:first:mt-0 prose-h1:text-xl prose-h2:text-lg prose-p:my-1 prose-a:text-primary-500 prose-pre:bg-canvas prose-ul:my-2 prose-li:my-0;
+  }
+
+  .editor-prose > :first-child {
+    margin-top: 0;
+  }
+
+  .editor-prose > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* Tinted with the color of the board: expects --hue, see hueOf in helpers.js */
+  .board-tint {
+    background: linear-gradient(
+      165deg in oklab,
+      oklch(0.42 0.085 var(--hue)),
+      oklch(0.25 0.045 var(--hue))
+    );
+  }
+
+  /* Set on drag and drop zones by svelte-dnd-action */
+  .drop-target {
+    @apply rounded-lg bg-white/5;
+  }
+
+  #dnd-action-dragged-el {
+    @apply shadow-float outline-none!;
   }
 }

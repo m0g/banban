@@ -1,8 +1,8 @@
 <script>
   import { refreshAll } from '$app/navigation';
-  import { Input } from 'flowbite-svelte';
   import { send } from '#lib/api.js';
-  import { clickOutside } from '#lib/helpers.js';
+  import { clickOutside, escapeKey } from '#lib/helpers.js';
+  import Input from './ui/Input.svelte';
 
   /** @type {{ name: string, url: string, placeholder: string, class?: string }} */
   let { name, url, placeholder, class: className = '' } = $props();
@@ -35,20 +35,23 @@
 
   /** @param {KeyboardEvent} e */
   function onkeydown(e) {
-    e.stopPropagation(); // not for the drag and drop zones, which move items with the keyboard
-    if (e.key === 'Escape') {
-      e.preventDefault(); // keep the surrounding modal open
-      showForm = false;
-    }
+    // Not for the drag and drop zones, which move items with the keyboard
+    if (e.key !== 'Escape') e.stopPropagation();
   }
 </script>
 
 {#if showForm}
-  <form class="grow" {@attach clickOutside(() => (showForm = false))} {onsubmit}>
+  <form
+    class="grow"
+    {@attach clickOutside(() => (showForm = false))}
+    {@attach escapeKey(() => (showForm = false))}
+    {onsubmit}
+  >
     <Input
       type="text"
       name="name"
       {placeholder}
+      aria-label={placeholder}
       bind:value={draft}
       {onkeydown}
       required
@@ -61,7 +64,11 @@
   <div
     role="button"
     tabindex="0"
-    class={['grow cursor-pointer text-left', className]}
+    title="Click to rename"
+    class={[
+      '-mx-1.5 min-w-0 grow rounded-md px-1.5 py-0.5 text-left wrap-anywhere transition-colors hover:bg-white/8',
+      className
+    ]}
     onclick={open}
     onkeydown={onTriggerKeydown}
   >

@@ -1,6 +1,8 @@
 <script>
   import { enhance } from '$app/forms';
-  import { Button, Input, Label } from 'flowbite-svelte';
+  import AuthCard from '#components/AuthCard.svelte';
+  import Button from '#components/ui/Button.svelte';
+  import Field from '#components/ui/Field.svelte';
 
   /** @type {import('./$types').PageProps} */
   let { form } = $props();
@@ -10,28 +12,19 @@
   <title>Sign-in | BanBan</title>
 </svelte:head>
 
-<main class="flex grow flex-col bg-linear-to-r from-emerald-500 to-teal-500">
-  <div class="mx-auto my-4 flex w-72 flex-col gap-4 rounded-lg bg-slate-300 px-4 py-4 shadow-md">
-    <h1 class="text-center text-lg font-bold">Sign in</h1>
-    {#if form?.message}
-      <p role="alert" class="text-red-700">{form.message}</p>
-    {/if}
-    <form method="post" {@attach enhance()} class="flex flex-col gap-4">
-      <div>
-        <Label for="email" class="dark:text-gray-900">Email</Label>
-        <Input type="email" name="email" id="email" autocomplete="username" required />
-      </div>
-      <div>
-        <Label for="password" class="dark:text-gray-900">Password</Label>
-        <Input
-          type="password"
-          name="password"
-          id="password"
-          autocomplete="current-password"
-          required
-        />
-      </div>
-      <Button type="submit">Continue</Button>
-    </form>
-  </div>
-</main>
+<AuthCard title="Sign in to BanBan" message={form?.message}>
+  <form method="post" {@attach enhance()} class="flex flex-col gap-4">
+    <Field label="Email" type="email" name="email" autocomplete="username" required />
+    <Field
+      label="Password"
+      type="password"
+      name="password"
+      autocomplete="current-password"
+      required
+    />
+    <Button type="submit" class="mt-1">Sign in</Button>
+  </form>
+  {#snippet footer()}
+    No account yet? <a href="/signup" class="font-medium text-ink hover:underline">Sign up</a>
+  {/snippet}
+</AuthCard>

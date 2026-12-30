@@ -1,9 +1,14 @@
 <script>
   import { page } from '$app/state';
+  import Button from '#components/ui/Button.svelte';
 </script>
 
-<main class="flex grow flex-col bg-linear-to-r from-red-500 to-orange-500">
-  <div class="mx-auto my-4 flex w-72 flex-col gap-4 rounded-lg bg-slate-300 px-4 py-4 shadow-md">
-    <h1 class="text-center text-lg font-bold">{page.error?.message}</h1>
-  </div>
+<svelte:head>
+  <title>{page.error?.message} | BanBan</title>
+</svelte:head>
+
+<main class="flex grow flex-col items-center justify-center gap-2 px-4 pb-24 text-center">
+  <p class="text-7xl font-black tracking-tighter text-primary-500">{page.status}</p>
+  <h1 class="text-xl font-bold">{page.error?.message}</h1>
+  <Button href="/" variant="secondary" class="mt-4">Back to your boards</Button>
 </main>

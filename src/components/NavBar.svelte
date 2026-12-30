@@ -1,58 +1,80 @@
 <script>
-  import { version } from '$app/env';
+  import LogOut from '@lucide/svelte/icons/log-out';
+  import Settings from '@lucide/svelte/icons/settings';
+  import User from '@lucide/svelte/icons/user';
+  import { DropdownMenu } from 'bits-ui';
+  import { dev, version } from '$app/env';
   import { enhance } from '$app/forms';
-  import {
-    Dropdown,
-    DropdownDivider,
-    DropdownGroup,
-    DropdownHeader,
-    DropdownItem,
-    Navbar,
-    NavBrand
-  } from 'flowbite-svelte';
   import RecentBoards from './RecentBoards.svelte';
+  import Button from './ui/Button.svelte';
+  import { menuClass, menuItemClass } from './ui/styles.js';
   import UserAvatar from './UserAvatar.svelte';
 
   /** @type {{ user: import('../routes/$types').LayoutData['user'] }} */
   let { user } = $props();
+
+  /** @type {HTMLFormElement | undefined} */
+  let signOutForm = $state();
 </script>
 
-<Navbar fluid color="dark">
-  <div class="flex items-center gap-2">
-    <NavBrand href="/" class="flex gap-2">
-      <img src="/favicon.svg" alt="BanBan logo" class="w-8" />
-      <div class="flex flex-col">
-        <span class="self-center text-xl font-semibold whitespace-nowrap dark:text-white">
-          BanBan
-        </span>
-        <span class="text-xs text-gray-400">{version}</span>
-      </div>
-    </NavBrand>
+<nav
+  class="flex h-14 shrink-0 items-center justify-between border-b border-line bg-canvas px-3 sm:px-5"
+>
+  <div class="flex items-center gap-3">
+    <a href="/" class="flex items-center gap-2.5 rounded-md" title={`Version ${version}`}>
+      <img src="/favicon.svg" alt="" class="size-7" />
+      <span class="text-lg font-bold tracking-tight">BanBan</span>
+    </a>
+    {#if dev}
+      <span class="rounded-sm bg-red-500 px-1.5 py-0.5 text-xs font-bold text-white">dev</span>
+    {/if}
     {#if user && user.boards.length > 0}
       <RecentBoards boards={user.boards} />
     {/if}
-    {#if !user}
-      <a href="/signin" class="px-2 text-white hover:underline">Sign in</a>
-      <a href="/signup" class="px-2 text-white hover:underline">Sign up</a>
-    {/if}
   </div>
   {#if user}
-    <div class="cursor-pointer" role="button" tabindex="0" aria-label="User menu">
-      <UserAvatar {user} class="h-10 w-10" />
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger class="rounded-full" aria-label="User menu">
+        <UserAvatar {user} />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content class={menuClass} align="end" sideOffset={8}>
+          <div class="max-w-64 px-2.5 pt-1.5 pb-2">
+            <div class="truncate font-bold">{user.name}</div>
+            <div class="truncate text-muted">{user.email}</div>
+          </div>
+          <DropdownMenu.Separator class="-mx-1.5 mb-1.5 h-px bg-line" />
+          <DropdownMenu.Item class={menuItemClass} textValue="Profile">
+            {#snippet child({ props })}
+              <a href={`/users/${user.id}`} {...props}>
+                <User class="size-4 text-muted" /> Profile
+              </a>
+            {/snippet}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item class={menuItemClass} textValue="Settings">
+            {#snippet child({ props })}
+              <a href="/settings" {...props}><Settings class="size-4 text-muted" /> Settings</a>
+            {/snippet}
+          </DropdownMenu.Item>
+          <DropdownMenu.Separator class="-mx-1.5 my-1.5 h-px bg-line" />
+          <DropdownMenu.Item class={menuItemClass} onSelect={() => signOutForm?.requestSubmit()}>
+            <LogOut class="size-4 text-muted" /> Sign out
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+    <!-- Outside of the menu, which is removed as soon as an item is selected -->
+    <form
+      method="post"
+      action="/signout"
+      class="hidden"
+      bind:this={signOutForm}
+      {@attach enhance()}
+    ></form>
+  {:else}
+    <div class="flex items-center gap-1">
+      <Button href="/signin" variant="ghost" size="sm">Sign in</Button>
+      <Button href="/signup" variant="secondary" size="sm">Sign up</Button>
     </div>
-    <Dropdown class="rounded-lg border border-gray-500">
-      <DropdownHeader>
-        <span class="block text-sm">{user.name}</span>
-        <span class="block truncate text-sm font-medium">{user.email}</span>
-      </DropdownHeader>
-      <DropdownGroup>
-        <DropdownItem href={`/users/${user.id}`}>Profile</DropdownItem>
-        <DropdownItem href="/settings">Settings</DropdownItem>
-      </DropdownGroup>
-      <DropdownDivider />
-      <form method="post" {@attach enhance()} action="/signout" class="px-4 py-2">
-        <button type="submit" class="w-full cursor-pointer text-left text-sm">Sign out</button>
-      </form>
-    </Dropdown>
   {/if}
-</Navbar>
+</nav>

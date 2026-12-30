@@ -10,34 +10,46 @@
   let { action, userId } = $props();
 </script>
 
-<div class="flex flex-row items-start gap-2">
-  <UserAvatar user={action.user} class="mt-2 h-8 w-8" />
-  <div class="flex flex-col">
-    <div>
-      <b class="font-bold">{action.user?.name}</b>
+{#snippet date()}
+  <time
+    datetime={action.date.toISOString()}
+    title={dayjs(action.date).format('D MMMM YYYY, HH:mm')}
+    class="text-xs whitespace-nowrap text-muted"
+  >
+    {dayjs(action.date).fromNow()}
+  </time>
+{/snippet}
+
+<div class="flex items-start gap-3 text-sm">
+  <UserAvatar user={action.user} />
+  {#if action.type === 'commentCard' && action.comment}
+    <div class="flex min-w-0 grow flex-col gap-1">
+      <div class="flex items-baseline gap-2">
+        <b class="font-bold">{action.user?.name}</b>
+        {@render date()}
+      </div>
+      <Comment comment={action.comment} canDelete={action.comment.userId === userId} />
+    </div>
+  {:else}
+    <p class="min-w-0 pt-1.5 wrap-anywhere text-muted [&_b]:font-medium [&_b]:text-ink">
+      <b>{action.user?.name}</b>
       {#if action.type === 'addAttachmentToCard'}
-        <span>attached <b class="font-bold">{action.attachment?.filename}</b> to this card</span>
+        attached <b>{action.attachment?.filename}</b> to this card
       {:else if action.type === 'moveCard'}
-        <span>
-          moved this card
-          {#if action.text}
-            <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized in getCardView -->
-            to {@html action.text}
-          {/if}
-        </span>
-      {:else if action.type === 'commentCard' && action.comment}
-        <Comment comment={action.comment} canDelete={action.comment.userId === userId} />
+        moved this card
+        {#if action.text}
+          <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized in getCardView -->
+          to {@html action.text}
+        {/if}
       {:else if action.type === 'addCheckListToCard'}
-        <span>
-          added a checklist <b class="font-bold">{action.checkList?.name}</b> to this card
-        </span>
+        added a checklist <b>{action.checkList?.name}</b> to this card
       {:else if action.type === 'deleteCheckListFromCard'}
         <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized in getCardView -->
-        <span>{@html action.text}</span>
+        {@html action.text}
       {:else}
-        <span>added this card</span>
+        added this card
       {/if}
-    </div>
-    <em class="text-sm">{dayjs(action.date).fromNow()}</em>
-  </div>
+      <span class="ml-1">{@render date()}</span>
+    </p>
+  {/if}
 </div>

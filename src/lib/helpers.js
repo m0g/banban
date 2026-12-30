@@ -72,3 +72,34 @@ export function positionAt(items, index) {
 
 /** Position for an item appended to the list. @param {{ pos: number }[]} items */
 export const nextPosition = (items) => (items.at(-1)?.pos ?? 0) + POSITION_STEP;
+
+/**
+ * Attachment calling back when Escape is pressed inside of the element, which then does not close
+ * the dialog around it.
+ * @param {() => void} callback
+ * @returns {import('svelte/attachments').Attachment<HTMLElement>}
+ */
+export const escapeKey = (callback) => (element) => {
+  /** @param {KeyboardEvent} e */
+  function onKeydown(e) {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    callback();
+  }
+
+  element.addEventListener('keydown', onKeydown);
+  return () => element.removeEventListener('keydown', onKeydown);
+};
+
+const HUES = [15, 40, 155, 185, 220, 250, 275, 305, 345];
+
+/** A color that is always the same for a given id. @param {string} id */
+export function hueOf(id) {
+  let hash = 0;
+  for (const character of id) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  return HUES[hash % HUES.length];
+}
+
+/** @param {number} count @param {string} noun */
+export const pluralize = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;

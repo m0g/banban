@@ -2,12 +2,22 @@ import { redirect } from '@sveltejs/kit';
 import { requireUser } from '#lib/server/access.js';
 import { requiredText } from '#lib/server/form.js';
 import prisma from '#lib/server/prisma.js';
+import { publicUser } from '#lib/server/views.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export const load = async ({ locals }) => ({
   boards: await prisma.board.findMany({
     where: { users: { some: { id: requireUser(locals).id } } },
-    select: { id: true, name: true }
+    orderBy: { date: 'asc' },
+    select: {
+      id: true,
+      name: true,
+      users: { select: publicUser },
+      lists: {
+        orderBy: { pos: 'asc' },
+        select: { id: true, _count: { select: { cards: true } } }
+      }
+    }
   })
 });
 

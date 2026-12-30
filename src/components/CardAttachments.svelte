@@ -6,9 +6,11 @@
   let { card } = $props();
 </script>
 
-<ul class="flex flex-col gap-1">
-  {#each card.attachments as attachment (attachment.id)}
-    <Attachment {attachment} />
-  {/each}
-</ul>
+{#if card.attachments.length > 0}
+  <ul class="flex flex-col gap-1.5">
+    {#each card.attachments as attachment (attachment.id)}
+      <Attachment {attachment} />
+    {/each}
+  </ul>
+{/if}
 <Dropzone action="/attachments" cardId={card.id} />
