@@ -1,29 +1,15 @@
 <script>
   import { CheckCircleSolid } from 'flowbite-svelte-icons';
 
-  export let checklists;
-
-  let items = 0;
-  let completedItems = 0;
-
-  for (let checklist of checklists) {
-    if (checklist.checkItems.length > 0) {
-      items = items + checklist.checkItems.length;
-
-      if (checklist.checkItems.length > 0) {
-        for (let checkItem of checklist.checkItems) {
-          if (checkItem.state === 'complete') {
-            completedItems++;
-          }
-        }
-      }
-    }
-  }
+  /** @type {{ checklists: import('#lib/types.d.ts').CardSummary['checklists'] }} */
+  let { checklists } = $props();
+  const items = $derived(checklists.flatMap(({ checkItems }) => checkItems));
+  const completed = $derived(items.filter(({ state }) => state === 'complete'));
 </script>
 
 <span class="flex gap-1">
   <CheckCircleSolid />
-  {#if items > 0}
-    <span class="text-xs">{completedItems}/{items}</span>
+  {#if items.length > 0}
+    <span class="text-xs">{completed.length}/{items.length}</span>
   {/if}
 </span>

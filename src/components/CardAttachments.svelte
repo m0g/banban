@@ -1,12 +1,13 @@
 <script>
-  import Dropzone from './Dropzone.svelte';
   import Attachment from './Attachment.svelte';
+  import Dropzone from './Dropzone.svelte';
 
-  export let card;
+  /** @type {{ card: import('#lib/types.d.ts').CardData }} */
+  let { card } = $props();
 </script>
 
 <ul class="flex flex-col gap-1">
-  {#each card.attachments as attachment}
+  {#each card.attachments as attachment (attachment.id)}
     <Attachment {attachment} />
   {/each}
 </ul>

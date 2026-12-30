@@ -1,0 +1,38 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-primary-50: #fff5f2;
+  --color-primary-100: #fff1ee;
+  --color-primary-200: #ffe4de;
+  --color-primary-300: #ffd5cc;
+  --color-primary-400: #ffbcad;
+  --color-primary-500: #fe795d;
+  --color-primary-600: #ef562f;
+  --color-primary-700: #eb4f27;
+  --color-primary-800: #cc4522;
+  --color-primary-900: #a5371b;
+
+  --font-sans: Satoshi, sans-serif;
+
+  --z-index-60: 60;
+}
+
+@source '../node_modules/flowbite-svelte/dist';
+
+@plugin '@tailwindcss/typography';
+
+/* The app is always dark: follow the `dark` class on <body>, not the OS preference */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/satoshi.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@layer components {
+  .editor-prose {
+    @apply prose-sm focus:outline-none sm:prose-base dark:prose-invert prose-h1:my-0 prose-h2:my-0 prose-p:my-1 prose-a:text-primary-500 prose-pre:bg-gray-700 prose-ul:my-2 prose-ul:list-disc prose-li:my-0;
+  }
+}

@@ -1,10 +1,11 @@
-import prisma from '$lib/prisma';
-import { redirect } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
+import { requireUser } from '#lib/server/access.js';
+import prisma from '#lib/server/prisma.js';
+import { publicUser } from '#lib/server/views.js';
 
-export const load = async ({ params: { id }, locals }) => {
-	if (!locals.user) redirect(302, '/signin');
-
-	const user = await prisma.user.findUnique({ where: { id } });
-
-	return { user };
+/** @type {import('./$types').PageServerLoad} */
+export const load = async ({ params, locals }) => {
+  requireUser(locals);
+  const profile = await prisma.user.findUnique({ where: { id: params.id }, select: publicUser });
+  return { profile: profile ?? error(404, 'Not found') };
 };

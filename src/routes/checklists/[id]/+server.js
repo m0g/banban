@@ -1,50 +1,35 @@
-import prisma from '$lib/prisma';
-import { json, fail } from '@sveltejs/kit';
+import { requireCheckList, requireUser } from '#lib/server/access.js';
+import { requiredText } from '#lib/server/form.js';
+import { escapeHtml } from '#lib/server/html.js';
+import prisma from '#lib/server/prisma.js';
 
-export async function DELETE({ params: { id }, locals }) {
-  if (!locals.user) {
-    return fail(403, 'Unauthorized');
-  }
+/** @type {import('./$types').RequestHandler} */
+export async function DELETE({ params, locals }) {
+  const { id: userId } = requireUser(locals);
+  const { id, name, cardId } = await requireCheckList(locals, params.id);
 
-  const checkList = await prisma.checkList.findUnique({ where: { id } });
-  await prisma.checkList.delete({
-    where: { id }
-  });
+  await prisma.$transaction([
+    prisma.checkItem.deleteMany({ where: { checkListId: id } }),
+    prisma.checkList.delete({ where: { id } }),
+    prisma.action.create({
+      data: {
+        type: 'deleteCheckListFromCard',
+        text: `removed <b>${escapeHtml(name)}</b> from this card`,
+        cardId,
+        userId
+      }
+    })
+  ]);
 
-  await prisma.action.create({
-    data: {
-      type: 'deleteCheckListFromCard',
-      text: `removed <b class="font-bold">${checkList.name}</b> from this card`,
-      card: { connect: { id: checkList.cardId } },
-      user: { connect: { id: locals.user.id } }
-    }
-  });
-
-  return json({ success: true });
+  return Response.json({ success: true });
 }
 
-export async function PUT({ params: { id }, request, locals }) {
-  if (!locals.user) {
-    return fail(403, 'Unauthorized');
-  }
+/** @type {import('./$types').RequestHandler} */
+export async function PUT({ params, request, locals }) {
+  const { id } = await requireCheckList(locals, params.id);
+  const name = requiredText(await request.formData(), 'name');
 
-  const formData = await request.formData();
-  const name = formData.get('name');
+  await prisma.checkList.update({ where: { id }, data: { name } });
 
-  let data = {};
-
-  if (name) {
-    data = { ...data, name };
-  }
-
-  try {
-    await prisma.checkList.update({
-      where: { id },
-      data
-    });
-  } catch (e) {
-    console.error(e);
-  }
-
-  return json({ success: true });
+  return Response.json({ success: true });
 }

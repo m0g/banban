@@ -1,72 +1,78 @@
 <script>
   import { goto } from '$app/navigation';
   import { Modal } from 'flowbite-svelte';
-  import { WindowOutline, TextSizeOutline, ListSolid, PaperClipSolid } from 'flowbite-svelte-icons';
-  import DeleteCardButton from './DeleteCardButton.svelte';
-  import CardName from './CardName.svelte';
-  import CardDesc from './CardDesc.svelte';
-  import CardAttachments from './CardAttachments.svelte';
+  import {
+    ListOutline,
+    PaperClipOutline,
+    TextSizeOutline,
+    WindowOutline
+  } from 'flowbite-svelte-icons';
   import CardActivities from './CardActivities.svelte';
-  import ChecklistButton from './ChecklistButton.svelte';
+  import CardAttachments from './CardAttachments.svelte';
+  import CardDesc from './CardDesc.svelte';
   import Checklist from './Checklist.svelte';
+  import DeleteCard from './DeleteCard.svelte';
+  import EditableName from './EditableName.svelte';
+  import NewChecklist from './NewChecklist.svelte';
 
-  export let card;
-  export let boardId;
-  export let user;
+  /**
+   * @type {{
+   *   card: import('#lib/types.d.ts').CardData,
+   *   user: import('#lib/types.d.ts').PublicUser
+   * }}
+   */
+  let { card, user } = $props();
 </script>
 
+<!-- Popovers must be rendered inside of the modal: everything outside of a <dialog> is inert -->
 <Modal
-  bind:open={card}
-  autoclose
-  outsideclose
-  placement="center"
-  on:close={() => goto(`/boards/${boardId}`)}
+  open
+  oncancel={() => goto(`/boards/${card.boardId}`)}
   size="lg"
-  classes={{
-    body: 'bg-slate-500 p-4 md:p-5 space-y-4 flex-1 rounded-lg text-white',
-    backdrop: 'fixed inset-0 z-40 bg-gray-900 bg-opacity-50',
-    dialog:
-      'fixed top-0 md:inset-0 z-50 w-full p-4 flex overflow-y-auto justify-center items-center max-h-full',
-    default: ''
-  }}
+  classes={{ body: 'bg-slate-500 rounded-lg text-white', close: 'text-white' }}
 >
   <div class="flex flex-row gap-4">
-    <div class="flex flex-grow flex-col gap-4">
-      <div class="flex flex-grow flex-row gap-2">
+    <div class="flex grow flex-col gap-4">
+      <div class="flex grow flex-row gap-2">
         <WindowOutline class="h-8 w-8" />
-        <div class="flex flex-grow flex-col gap-2">
-          <CardName {card} />
-          <div>In list: {card.list.name}</div>
+        <div class="flex grow flex-col gap-2">
+          <EditableName
+            name={card.name}
+            url={`/cards/${card.id}`}
+            placeholder="Enter card title"
+            class="text-2xl font-bold"
+          />
+          <div>In list: {card.list?.name}</div>
         </div>
       </div>
-      <div class="flex flex-grow flex-row gap-2">
+      <div class="flex grow flex-row gap-2">
         <TextSizeOutline class="h-8 w-8" />
-        <div class="flex flex-grow flex-col gap-2">
+        <div class="flex grow flex-col gap-2">
           <h3 class="text-xl font-bold">Description</h3>
           <CardDesc {card} />
         </div>
       </div>
-      <div class="flex flex-grow flex-row gap-2">
-        <PaperClipSolid class="h-8 w-8" />
-        <div class="flex flex-grow flex-col gap-2">
+      <div class="flex grow flex-row gap-2">
+        <PaperClipOutline class="h-8 w-8" />
+        <div class="flex grow flex-col gap-2">
           <h3 class="text-xl font-bold">Attachments</h3>
           <CardAttachments {card} />
         </div>
       </div>
-      {#each card.checklists as checklist}
-        <Checklist {checklist} {card} />
+      {#each card.checklists as checklist (checklist.id)}
+        <Checklist {checklist} />
       {/each}
-      <div class="flex flex-grow flex-row gap-2">
-        <ListSolid class="h-8 w-8" />
+      <div class="flex grow flex-row gap-2">
+        <ListOutline class="h-8 w-8" />
         <h3 class="text-xl font-bold">Activity</h3>
       </div>
       <CardActivities {card} {user} />
     </div>
 
-    <div class="flex w-48 flex-none flex-col gap-y-2">
+    <div class="flex w-48 flex-none flex-col gap-y-2 pt-8">
       <div class="font-bold">Actions</div>
-      <ChecklistButton />
-      <DeleteCardButton />
+      <NewChecklist cardId={card.id} />
+      <DeleteCard cardId={card.id} boardId={card.boardId} />
     </div>
   </div>
 </Modal>

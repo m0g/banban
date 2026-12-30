@@ -1,75 +1,54 @@
-import prisma from '$lib/prisma';
-import { json, fail } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
+import { requireCard, requireList, requireUser } from '#lib/server/access.js';
+import { MAX_HTML_LENGTH, optionalPosition, optionalText, requiredText } from '#lib/server/form.js';
+import { escapeHtml } from '#lib/server/html.js';
+import prisma from '#lib/server/prisma.js';
+import { deleteFile } from '#lib/server/storage.js';
 
-export async function DELETE({ params: { id }, request, locals }) {
-  if (!locals.user) {
-    return fail(403, 'Unauthorized');
-  }
+/** @type {import('./$types').RequestHandler} */
+export async function DELETE({ params, locals }) {
+  const { id: cardId } = await requireCard(locals, params.id);
+  const attachments = await prisma.attachment.findMany({ where: { cardId } });
 
-  await prisma.card.delete({
-    where: { id },
-    include: {
-      board: {
-        include: {
-          users: {
-            where: { id: locals.user.id }
-          }
-        }
-      }
-    }
-  });
+  await prisma.$transaction([
+    prisma.action.deleteMany({ where: { cardId } }),
+    prisma.comment.deleteMany({ where: { cardId } }),
+    prisma.attachment.deleteMany({ where: { cardId } }),
+    prisma.checkItem.deleteMany({ where: { checkList: { cardId } } }),
+    prisma.checkList.deleteMany({ where: { cardId } }),
+    prisma.card.delete({ where: { id: cardId } })
+  ]);
+  await Promise.all(attachments.map(({ url }) => deleteFile(url)));
 
-  return json({ success: true });
+  return Response.json({ success: true });
 }
 
-export async function PUT({ params: { id }, request, locals }) {
-  if (!locals.user) {
-    return fail(403, 'Unauthorized');
+/** @type {import('./$types').RequestHandler} */
+export async function PUT({ params, request, locals }) {
+  const { id: userId } = requireUser(locals);
+  const card = await requireCard(locals, params.id);
+  const form = await request.formData();
+
+  /** @type {import('#lib/server/generated/prisma/client.ts').Prisma.CardUpdateInput} */
+  const data = { name: optionalText(form, 'name'), pos: optionalPosition(form) };
+
+  if (form.has('desc')) {
+    data.desc = optionalText(form, 'desc', MAX_HTML_LENGTH) ?? null;
   }
 
-  const card = await prisma.card.findUnique({
-    where: { id },
-    include: { list: true }
-  });
+  if (form.has('listId')) {
+    const list = await requireList(locals, requiredText(form, 'listId'));
+    if (list.boardId !== card.boardId) error(400, 'The list belongs to another board');
 
-  const formData = await request.formData();
-  const pos = Number(formData.get('pos'));
-  const listId = formData.get('listId');
-  const name = formData.get('name');
-  const desc = formData.get('desc');
-
-  let data = {};
-
-  if (pos && listId) {
-    data = { ...data, pos, listId };
+    if (list.id !== card.listId) {
+      data.list = { connect: { id: list.id } };
+      data.actions = {
+        create: { type: 'moveCard', text: `<b>${escapeHtml(list.name)}</b>`, userId }
+      };
+    }
   }
 
-  if (name) {
-    data = { ...data, name };
-  }
+  await prisma.card.update({ where: { id: card.id }, data });
 
-  if (desc) {
-    data = { ...data, desc };
-  }
-
-  try {
-    await prisma.card.update({
-      where: { id },
-      data
-    });
-  } catch (e) {
-    console.error(e);
-  }
-
-  if (card.list.id !== listId) {
-    await prisma.action.create({
-      data: {
-        type: 'moveCard',
-        card: { connect: { id: card.id } },
-        user: { connect: { id: locals.user.id } }
-      }
-    });
-  }
-
-  return json({ success: true });
+  return Response.json({ success: true });
 }

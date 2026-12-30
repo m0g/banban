@@ -1,106 +1,75 @@
 <script>
   import { GradientButton } from 'flowbite-svelte';
-  import { CodeSolid, LetterBoldSolid } from 'flowbite-svelte-icons';
+  import { CodeOutline, LetterBoldOutline } from 'flowbite-svelte-icons';
 
-  export let editor;
+  /** @type {{ current: { editor: import('@tiptap/core').Editor } }} */
+  let { current } = $props();
 
-  function setLink(editor) {
-    const previousUrl = editor.getAttributes('link').href;
-    const url = window.prompt('URL', previousUrl);
+  const chain = () => current.editor.chain().focus();
 
-    // cancelled
-    if (url === null) {
-      return;
-    }
+  function setLink() {
+    const url = window.prompt('URL', current.editor.getAttributes('link').href);
 
-    // empty
+    if (url === null) return; // cancelled
+
     if (url === '') {
-      editor.chain().focus().extendMarkRange('link').unsetLink().run();
-
-      return;
+      chain().extendMarkRange('link').unsetLink().run();
+    } else {
+      chain().extendMarkRange('link').setLink({ href: url }).run();
     }
-
-    // update link
-    editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
   }
 </script>
 
+{#snippet button(
+  /** @type {string} */ label,
+  /** @type {boolean} */ active,
+  /** @type {() => void} */ onclick,
+  /** @type {import('svelte').Snippet} */ content
+)}
+  <GradientButton size="xs" color="cyan" outline={!active} aria-label={label} {onclick}>
+    {@render content()}
+  </GradientButton>
+{/snippet}
+
+{#snippet h1()}H1{/snippet}
+{#snippet h2()}H2{/snippet}
+{#snippet paragraph()}P{/snippet}
+{#snippet bold()}<LetterBoldOutline />{/snippet}
+{#snippet strike()}<span class="line-through">S</span>{/snippet}
+{#snippet link()}Link{/snippet}
+{#snippet code()}<CodeOutline />{/snippet}
+
 <div class="flex flex-row gap-4 border-b px-4 py-2">
-  <GradientButton
-    size="xs"
-    on:click={(e) => {
-      e.stopPropagation();
-      editor.chain().focus().toggleHeading({ level: 1 }).run();
-    }}
-    color="cyan"
-    outline={!editor.isActive('heading', { level: 1 })}
-  >
-    H1
-  </GradientButton>
-  <GradientButton
-    size="xs"
-    on:click={(e) => {
-      e.stopPropagation();
-      editor.chain().focus().toggleHeading({ level: 2 }).run();
-    }}
-    color="cyan"
-    outline={!editor.isActive('heading', { level: 2 })}
-  >
-    H2
-  </GradientButton>
-  <GradientButton
-    size="xs"
-    on:click={(e) => {
-      e.stopPropagation();
-      editor.chain().focus().setParagraph().run();
-    }}
-    color="cyan"
-    outline={!editor.isActive('paragraph')}
-  >
-    P
-  </GradientButton>
-  <GradientButton
-    size="xs"
-    on:click={(e) => {
-      e.stopPropagation();
-      editor.chain().focus().toggleBold().run();
-    }}
-    color="cyan"
-    outline={!editor.isActive('bold')}
-  >
-    <LetterBoldSolid />
-  </GradientButton>
-  <GradientButton
-    size="xs"
-    on:click={(e) => {
-      e.stopPropagation();
-      editor.chain().focus().toggleStrike().run();
-    }}
-    color="cyan"
-    outline={!editor.isActive('strike')}
-  >
-    <span class="line-through">S</span>
-  </GradientButton>
-  <GradientButton
-    size="xs"
-    on:click={(e) => {
-      e.stopPropagation();
-      setLink(editor);
-    }}
-    color="cyan"
-    outline={!editor.isActive('link')}
-  >
-    Link
-  </GradientButton>
-  <GradientButton
-    size="xs"
-    on:click={(e) => {
-      e.stopPropagation();
-      editor.chain().focus().toggleCodeBlock().run();
-    }}
-    color="cyan"
-    outline={editor.isActive('codeBlock')}
-  >
-    <CodeSolid />
-  </GradientButton>
+  {@render button(
+    'Heading 1',
+    current.editor.isActive('heading', { level: 1 }),
+    () => chain().toggleHeading({ level: 1 }).run(),
+    h1
+  )}
+  {@render button(
+    'Heading 2',
+    current.editor.isActive('heading', { level: 2 }),
+    () => chain().toggleHeading({ level: 2 }).run(),
+    h2
+  )}
+  {@render button(
+    'Paragraph',
+    current.editor.isActive('paragraph'),
+    () => chain().setParagraph().run(),
+    paragraph
+  )}
+  {@render button('Bold', current.editor.isActive('bold'), () => chain().toggleBold().run(), bold)}
+  {@render button(
+    'Strikethrough',
+    current.editor.isActive('strike'),
+    () => chain().toggleStrike().run(),
+    strike
+  )}
+  {@render button('Link', current.editor.isActive('link'), setLink, link)}
+  {@render button(
+    'Code block',
+    current.editor.isActive('codeBlock'),
+    () => chain().toggleCodeBlock().run(),
+    code
+  )}
 </div>

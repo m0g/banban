@@ -2,12 +2,12 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/lib/server/generated/prisma"
 }
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -47,7 +47,7 @@ model Board {
 model List {
   id      String   @id @default(nanoid())
   name    String
-  pos     Int      @default(0)
+  pos     Float      @default(0)
   board   Board?   @relation(fields: [boardId], references: [id])
   boardId String?
   cards   Card[]
@@ -61,7 +61,7 @@ model Card {
   listId      String?
   board       Board?       @relation(fields: [boardId], references: [id])
   boardId     String?
-  pos         Int          @default(0)
+  pos         Float          @default(0)
   desc        String?
   actions     Action[]
   date        DateTime     @default(now())
@@ -128,7 +128,7 @@ model CheckList {
 model CheckItem {
   id          String     @id @default(nanoid())
   name        String
-  pos         Int        @default(0)
+  pos         Float        @default(0)
   state       String
   checkList   CheckList? @relation(fields: [checkListId], references: [id])
   checkListId String?

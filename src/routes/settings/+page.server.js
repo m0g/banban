@@ -1,52 +1,46 @@
-import prisma from '$lib/prisma';
-import fs from 'fs/promises';
-import path from 'path';
-import { redirect, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import sharp from 'sharp';
+import { requireUser } from '#lib/server/access.js';
+import { requiredText } from '#lib/server/form.js';
+import prisma from '#lib/server/prisma.js';
+import { deleteFile, saveFile } from '#lib/server/storage.js';
 
+/** @type {import('./$types').PageServerLoad} */
+export const load = async ({ parent }) => {
+  const { user } = await parent();
+  return { user: user ?? error(401, 'Unauthorized') };
+};
+
+/** @satisfies {import('./$types').Actions} */
 export const actions = {
   name: async ({ request, locals }) => {
-    if (!locals.user) {
-      return fail(403, 'Unauthorized');
-    }
+    const { id } = requireUser(locals);
+    const name = requiredText(await request.formData(), 'name');
 
-    const data = await request.formData();
-    let name = data.get('name');
-
-    if (!name) {
-      return fail(400, { name, missing: true });
-    }
-
-    if (typeof name != 'string') {
-      return fail(400, { incorrect: true });
-    }
-
-    await prisma.user.update({
-      where: { id: locals.user.id },
-      data: { name }
-    });
+    await prisma.user.update({ where: { id }, data: { name } });
   },
 
   avatar: async ({ request, locals }) => {
-    if (!locals.user) {
-      return fail(403, 'Unauthorized');
-    }
+    const { id } = requireUser(locals);
+    const file = (await request.formData()).get('file');
+    if (!(file instanceof File)) return fail(400, { message: 'Missing file' });
 
+    let image;
     try {
-      const data = Object.fromEntries(await request.formData());
-      const fileName = `${crypto.randomUUID()}.webp`;
-      const filePath = path.join(process.cwd(), 'storage', fileName);
-      const output = sharp(Buffer.from(await data.file.arrayBuffer())).webp();
-      await fs.writeFile(filePath, output);
-
-      await prisma.user.update({
-        where: { id: locals.user.id },
-        data: { avatar: fileName }
-      });
-      // TODO: store the file path in database for further references.
-    } catch (err) {
-      return fail(500, { err: err });
+      image = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 50_000_000 })
+        .autoOrient()
+        .resize(512, 512, { fit: 'cover', withoutEnlargement: true })
+        .webp()
+        .toBuffer();
+    } catch {
+      return fail(400, { message: 'This file is not a supported image' });
     }
+
+    const previous = await prisma.user.findUnique({ where: { id }, select: { avatar: true } });
+    const avatar = await saveFile(image, '.webp');
+    await prisma.user.update({ where: { id }, data: { avatar } });
+    await deleteFile(previous?.avatar);
+
     redirect(303, '/settings');
   }
 };

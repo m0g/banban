@@ -1,54 +1,49 @@
 <script>
-  import { CheckCircleOutline } from 'flowbite-svelte-icons';
+  import { refreshAll } from '$app/navigation';
   import { Button, Popover } from 'flowbite-svelte';
-  import { invalidateAll } from '$app/navigation';
-  import ChecklistName from './ChecklistName.svelte';
-  import NewCheckItem from './NewCheckItem.svelte';
+  import { CheckCircleOutline } from 'flowbite-svelte-icons';
+  import { send } from '#lib/api.js';
   import CheckItem from './CheckItem.svelte';
+  import EditableName from './EditableName.svelte';
+  import NewCheckItem from './NewCheckItem.svelte';
 
-  export let checklist;
-  export let card;
+  /** @type {{ checklist: import('#lib/types.d.ts').CheckListData }} */
+  let { checklist } = $props();
+  const url = $derived(`/checklists/${checklist.id}`);
 
-  async function onConfirm(e) {
-    e.stopPropagation();
-    const response = await fetch(`/checklists/${checklist.id}`, { method: 'DELETE' });
-
-    if (response.ok) {
-      invalidateAll();
-      document.querySelector(`#deleteChecklist-${checklist.id}`)?.click();
-    }
+  async function onConfirm() {
+    if (await send('DELETE', url)) await refreshAll();
   }
 </script>
 
-<div class="flex flex-grow flex-row gap-2">
+<div class="flex grow flex-row gap-2">
   <CheckCircleOutline class="h-8 w-8" />
-  <div class="flex flex-grow flex-col gap-2">
+  <div class="flex grow flex-col gap-2">
     <div class="flex">
-      <ChecklistName {checklist} />
-      <Button
-        color="alternative"
-        id={`deleteChecklist-${checklist.id}`}
-        on:click={(e) => e.stopPropagation()}
-      >
-        Delete
-      </Button>
+      <EditableName
+        name={checklist.name}
+        {url}
+        placeholder="Enter checklist title"
+        class="text-xl font-bold"
+      />
+      <!-- Without triggeredBy, the trigger of a popover is the element before it -->
+      <Button color="alternative">Delete</Button>
       <Popover
-        class="fixed z-60 w-64 text-sm font-light"
+        class="w-64 text-sm font-light"
         title="Delete checklist?"
-        triggeredBy={`#deleteChecklist-${checklist.id}`}
         trigger="click"
         placement="bottom"
         arrow={false}
       >
         <div class="flex flex-col gap-2">
           <div>Deleting a checklist is permanent and there is no way to get it back.</div>
-          <Button color="red" class="me-2" on:click={onConfirm}>Yes, I'm sure</Button>
+          <Button color="red" onclick={onConfirm}>Yes, I'm sure</Button>
         </div>
       </Popover>
     </div>
-    {#each checklist.checkItems as checkItem}
-      <CheckItem {checkItem} {card} />
+    {#each checklist.checkItems as checkItem (checkItem.id)}
+      <CheckItem {checkItem} />
     {/each}
-    <NewCheckItem {checklist} {card} />
+    <NewCheckItem checkListId={checklist.id} />
   </div>
 </div>

@@ -1,34 +1,20 @@
-import prisma from '$lib/prisma';
-import { fail, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
+import { requireCheckList, requireUser } from '#lib/server/access.js';
+import { requiredText } from '#lib/server/form.js';
+import prisma from '#lib/server/prisma.js';
 
+/** @satisfies {import('./$types').Actions} */
 export const actions = {
   default: async ({ request, locals }) => {
-    if (!locals.user) {
-      return fail(403, 'Unauthorized');
-    }
-
-    const data = await request.formData();
-    const name = data.get('name');
-    const state = data.get('state');
-    const checkListId = data.get('checkListId');
-    const cardId = data.get('cardId');
-
-    if (!name || !checkListId) {
-      return fail(400, { name, checkListId, missing: true });
-    }
-
-    if (typeof name != 'string' || typeof checkListId != 'string') {
-      return fail(400, { incorrect: true });
-    }
+    const { id: userId } = requireUser(locals);
+    const form = await request.formData();
+    const name = requiredText(form, 'name');
+    const checkList = await requireCheckList(locals, requiredText(form, 'checkListId'));
 
     await prisma.checkItem.create({
-      data: {
-        name,
-        state,
-        checkList: { connect: { id: checkListId } }
-      }
+      data: { name, state: 'incomplete', checkListId: checkList.id, userId }
     });
 
-    throw redirect(303, `/cards/${cardId}`);
+    redirect(303, `/cards/${checkList.cardId}`);
   }
 };

@@ -1,33 +1,32 @@
 <script>
-  import { invalidateAll } from '$app/navigation';
-
+  import { refreshAll } from '$app/navigation';
   import Dropzone from 'dropzone';
   import 'dropzone/dist/dropzone.css';
-  import { onMount } from 'svelte';
 
-  export let action;
-  export let cardId;
-  let dropzone;
+  /** @type {{ action: string, cardId?: string }} */
+  let { action, cardId } = $props();
+  let errorMessage = $state('');
 
-  onMount(() => {
-    dropzone = new Dropzone('#dropzone');
+  /** @param {HTMLFormElement} form */
+  function dropzone(form) {
+    const instance = new Dropzone(form);
 
-    dropzone.on('complete', (file) => {
-      dropzone.removeFile(file);
-      invalidateAll();
+    instance.on('sending', () => (errorMessage = ''));
+    instance.on('error', (file) => (errorMessage = `${file.name} could not be uploaded`));
+    instance.on('complete', (file) => {
+      instance.removeFile(file);
+      refreshAll();
     });
-  });
+
+    return () => instance.destroy();
+  }
 </script>
 
-<form
-  {action}
-  method="post"
-  enctype="multipart/form-data"
-  id="dropzone"
-  class="dropzone"
-  on:click={(e) => e.stopPropagation()}
->
+<form {action} method="post" enctype="multipart/form-data" class="dropzone" {@attach dropzone}>
   {#if cardId}
     <input type="hidden" name="cardId" value={cardId} />
   {/if}
 </form>
+{#if errorMessage}
+  <p role="alert">{errorMessage}</p>
+{/if}

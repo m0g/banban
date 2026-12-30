@@ -1,35 +1,18 @@
-import prisma from '$lib/prisma';
-import { json, fail } from '@sveltejs/kit';
+import { requireBoard } from '#lib/server/access.js';
+import { requiredText } from '#lib/server/form.js';
+import prisma from '#lib/server/prisma.js';
 
-export async function PUT({ params: { id }, request, locals }) {
-  if (!locals.user) {
-    return fail(403, 'Unauthorized');
-  }
+// Share the board with more users
+/** @type {import('./$types').RequestHandler} */
+export async function PUT({ params, request, locals }) {
+  const board = await requireBoard(locals, params.id);
+  const userIds = requiredText(await request.formData(), 'user_ids', 10_000).split(',');
 
-  const formData = await request.formData();
-  const userIds = formData.get('user_ids').split(',');
+  const users = await prisma.user.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true }
+  });
+  await prisma.board.update({ where: { id: board.id }, data: { users: { connect: users } } });
 
-  let data = {};
-
-  if (userIds) {
-    data = {
-      ...data,
-      users: {
-        connect: userIds.map((id) => ({
-          id
-        }))
-      }
-    };
-  }
-
-  try {
-    await prisma.board.update({
-      where: { id },
-      data
-    });
-  } catch (e) {
-    console.error(e);
-  }
-
-  return json({ success: true });
+  return Response.json({ success: true });
 }

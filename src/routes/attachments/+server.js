@@ -1,38 +1,35 @@
-import fs from 'fs/promises';
-import path from 'path';
-import prisma from '$lib/prisma';
-import { json, fail } from '@sveltejs/kit';
+import path from 'node:path';
+import { error } from '@sveltejs/kit';
+import { requireCard, requireUser } from '#lib/server/access.js';
+import { requiredText } from '#lib/server/form.js';
+import prisma from '#lib/server/prisma.js';
+import { deleteFile, saveFile } from '#lib/server/storage.js';
 
+/** @type {import('./$types').RequestHandler} */
 export async function POST({ locals, request }) {
-  if (!locals.user) {
-    return fail(403, 'Unauthorized');
+  const { id: userId } = requireUser(locals);
+  const form = await request.formData();
+  const { id: cardId } = await requireCard(locals, requiredText(form, 'cardId'));
+  const file = form.get('file');
+  if (!(file instanceof File)) error(400, 'Missing file');
+
+  // The client-provided name is only ever displayed: the name on disk is generated
+  const filename = path.basename(file.name).slice(-255);
+  const url = await saveFile(Buffer.from(await file.arrayBuffer()), path.extname(filename));
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const { id: attachmentId } = await tx.attachment.create({
+        data: { filename, type: file.type, url, cardId, userId }
+      });
+      await tx.action.create({
+        data: { type: 'addAttachmentToCard', attachmentId, cardId, userId }
+      });
+    });
+  } catch (e) {
+    await deleteFile(url);
+    throw e;
   }
 
-  const formData = await request.formData();
-  const cardId = formData.get('cardId');
-  const file = formData.get('file');
-  const fileName = `${crypto.randomUUID()}.${file.name}`;
-  const filePath = path.join(process.cwd(), 'storage', fileName);
-  await fs.writeFile(filePath, Buffer.from(await file.arrayBuffer()));
-
-  const attachment = await prisma.attachment.create({
-    data: {
-      filename: file.name,
-      type: file.type,
-      url: fileName,
-      user: { connect: { id: locals.user.id } },
-      card: { connect: { id: cardId } }
-    }
-  });
-
-  await prisma.action.create({
-    data: {
-      type: 'addAttachmentToCard',
-      card: { connect: { id: cardId } },
-      attachment: { connect: { id: attachment.id } },
-      user: { connect: { id: locals.user.id } }
-    }
-  });
-
-  return json(file);
+  return Response.json({ success: true });
 }

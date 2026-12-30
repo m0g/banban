@@ -1,25 +1,14 @@
 <script>
-  import { Input, Button } from 'flowbite-svelte';
   import { enhance } from '$app/forms';
-  import { clickOutside } from '$lib/helpers';
+  import { Button, Input } from 'flowbite-svelte';
+  import { stayOnPage } from '#lib/api.js';
+  import { clickOutside } from '#lib/helpers.js';
 
-  export let checklist;
-  export let card;
+  /** @type {{ checkListId: string }} */
+  let { checkListId } = $props();
+  let showForm = $state(false);
 
-  let showForm = false;
-
-  function onEnhance({ formElement }) {
-    return async ({ update }) => {
-      formElement.reset();
-      await update();
-      showForm = false;
-    };
-  }
-
-  function toggleForm(e) {
-    showForm = !showForm;
-    e.stopPropagation();
-  }
+  const close = () => (showForm = false);
 </script>
 
 {#if showForm}
@@ -27,22 +16,33 @@
     class="flex flex-col items-start gap-y-2"
     action="/checkitems"
     method="post"
-    use:enhance={onEnhance}
-    use:clickOutside={() => {
-      showForm = false;
-    }}
+    {@attach enhance(stayOnPage(close))}
+    {@attach clickOutside(close)}
   >
-    <Input type="text" name="name" placeholder="Enter list title" autofocus />
-    <input type="hidden" name="checkListId" value={checklist.id} />
-    <input type="hidden" name="cardId" value={card.id} />
-    <input type="hidden" name="state" value="incomplete" />
+    <Input
+      type="text"
+      name="name"
+      placeholder="Enter item name"
+      required
+      maxlength={255}
+      autofocus
+    />
+    <input type="hidden" name="checkListId" value={checkListId} />
     <div>
-      <Button type="submit" color="dark" on:click={(e) => e.stopPropagation()}>Add item</Button>
-      <Button color="alternative" on:click={toggleForm}>Cancel</Button>
+      <Button type="submit" color="dark">Add item</Button>
+      <Button color="alternative" onclick={close}>Cancel</Button>
     </div>
   </form>
 {:else}
   <div>
-    <Button color="alternative" on:click={toggleForm}>Add an item</Button>
+    <Button
+      color="alternative"
+      onclick={(/** @type {MouseEvent} */ e) => {
+        e.stopPropagation();
+        showForm = true;
+      }}
+    >
+      Add an item
+    </Button>
   </div>
 {/if}

@@ -1,24 +1,23 @@
 <script>
-  import { Avatar } from 'flowbite-svelte';
   import Activity from './Activity.svelte';
   import CommentText from './CommentText.svelte';
+  import UserAvatar from './UserAvatar.svelte';
 
-  export let card;
-  export let user;
+  /**
+   * @type {{
+   *   card: import('#lib/types.d.ts').CardData,
+   *   user: import('#lib/types.d.ts').PublicUser
+   * }}
+   */
+  let { card, user } = $props();
 </script>
 
 <div class="flex flex-col gap-3">
-  <div>
-    <div class="flex flex-row items-center gap-2">
-      {#if user.avatar}
-        <Avatar src={`/images/${user.avatar}`} class="h-8 w-8" />
-      {:else}
-        <Avatar class="h-8 w-8" />
-      {/if}
-      <CommentText {card} />
-    </div>
+  <div class="flex flex-row items-center gap-2">
+    <UserAvatar {user} />
+    <CommentText cardId={card.id} />
   </div>
-  {#each card.actions as action}
-    <Activity {action} />
+  {#each card.actions as action (action.id)}
+    <Activity {action} userId={user.id} />
   {/each}
 </div>

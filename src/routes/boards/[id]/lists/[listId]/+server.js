@@ -1,10 +1,15 @@
-import prisma from '$lib/prisma';
-import { redirect } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
+import { requireList } from '#lib/server/access.js';
+import prisma from '#lib/server/prisma.js';
 
-export async function DELETE({ params: { id, listId } }) {
-	await prisma.list.delete({
-		where: { id: listId }
-	});
+/** @type {import('./$types').RequestHandler} */
+export async function DELETE({ params, locals }) {
+  const list = await requireList(locals, params.listId);
+  if (list.boardId !== params.id) error(404, 'Not found');
 
-	throw redirect(303, `/boards/${id}`);
+  // The condition is part of the query so that a card added meanwhile is not orphaned
+  const { count } = await prisma.list.deleteMany({ where: { id: list.id, cards: { none: {} } } });
+  if (count === 0) error(409, 'Only empty lists can be deleted');
+
+  return Response.json({ success: true });
 }

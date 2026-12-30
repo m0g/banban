@@ -1,144 +1,126 @@
 <script>
-  import { setContext } from 'svelte';
-  import { writable } from 'svelte/store';
+  import { fromAction } from 'svelte/attachments';
+  import { onMount, setContext } from 'svelte';
   import { dndzone } from 'svelte-dnd-action';
-  import NewList from './NewList.svelte';
-  import List from './List.svelte';
+  import { refreshAll } from '$app/navigation';
+  import { send } from '#lib/api.js';
+  import { nextPosition, positionAt } from '#lib/helpers.js';
   import CardModal from './CardModal.svelte';
   import Header from './Header.svelte';
-  import { onMount } from 'svelte';
-  import NewChecklist from './NewChecklist.svelte';
-  import DeleteCardPopover from './DeleteCardPopover.svelte';
+  import List from './List.svelte';
+  import NewList from './NewList.svelte';
 
-  export let board;
-  export let card;
-  export let user;
+  /**
+   * @typedef {import('#lib/types.d.ts').ListData} ListData
+   * @typedef {import('#lib/types.d.ts').CardSummary} CardSummary
+   */
+
+  /**
+   * @type {{
+   *   board: import('#lib/types.d.ts').BoardData,
+   *   users: import('#lib/types.d.ts').PublicUser[],
+   *   card?: import('#lib/types.d.ts').CardData,
+   *   user?: import('#lib/types.d.ts').PublicUser | null
+   * }}
+   */
+  let { board, users, card, user } = $props();
 
   const flipDurationMs = 200;
-  let dragDisabled = true;
-  let cardDragDisabled = true;
-  let isMobile = false;
 
-  setContext('ui', { showForm: writable(false) });
+  // Overridden while dragging, reset whenever fresh data is loaded
+  let lists = $derived(board.lists);
+
+  // On touch screens, dragging only starts after a long press, to allow scrolling
+  let isTouch = $state(false);
+  let listDragEnabled = $state(false);
+  let cardDragEnabled = $state(false);
+
+  // Which "new list" or "new card" form is open
+  const ui = $state({ /** @type {string | null} */ openForm: null });
+  setContext('ui', ui);
 
   onMount(() => {
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
-      isMobile = true;
-    }
+    isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   });
 
-  function handleDndConsiderLists(e) {
-    board.lists = e.detail.items;
+  /** @param {CustomEvent<import('svelte-dnd-action').DndEvent<ListData>>} e */
+  function onListsConsider(e) {
+    lists = e.detail.items;
   }
 
-  function handleDndFinalizeLists(e) {
-    const lists = e.detail.items;
+  /** @param {CustomEvent<import('svelte-dnd-action').DndEvent<ListData>>} e */
+  async function onListsFinalize(e) {
+    const { items, info } = e.detail;
+    const index = items.findIndex(({ id }) => id === info.id);
 
-    board.lists = lists.map((list, i) => {
-      if (list.id === e.detail.info.id) {
-        let pos = 0;
+    listDragEnabled = false;
+    lists = items;
+    if (index === -1) return;
 
-        if (i === 0) {
-          const firstList = lists[0];
-          pos = firstList.pos / 2;
-        } else if (i === lists.length - 1) {
-          const lastList = lists[lists.length - 1];
-          pos = lastList.pos + list.pos;
-        } else {
-          const prevList = lists[i - 1];
-          const nextList = lists[i + 1];
-          pos = (prevList.pos + nextList.pos) / 2;
-        }
-
-        const body = new FormData();
-
-        body.append('pos', pos);
-        fetch(`/lists/${list.id}`, { method: 'PUT', body });
-
-        return { ...list, pos };
-      }
-      return { ...list };
-    });
-
-    dragDisabled = true;
+    const pos = positionAt(items, index);
+    lists = items.with(index, { ...items[index], pos });
+    if (!(await send('PUT', `/lists/${info.id}`, { pos }))) await refreshAll();
   }
 
-  function handleDndConsiderCards(listId, e) {
-    const listIndex = board.lists.findIndex((list) => list.id == listId);
-
-    board.lists[listIndex].cards = e.detail.items;
-    board.lists = [...board.lists];
+  /** @param {string} listId @param {CardSummary[]} cards */
+  function setCards(listId, cards) {
+    lists = lists.map((list) => (list.id === listId ? { ...list, cards } : list));
   }
 
-  function handleDndFinalizeCards(listId, e) {
-    const listIndex = board.lists.findIndex((list) => list.id == listId);
-    const cards = e.detail.items;
+  /**
+   * Fires for the list the card comes from, then for the one it is dropped in.
+   * @param {string} listId
+   * @param {CustomEvent<import('svelte-dnd-action').DndEvent<CardSummary>>} e
+   */
+  async function onCardsFinalize(listId, e) {
+    const { items, info } = e.detail;
+    const index = items.findIndex(({ id }) => id === info.id);
 
-    board.lists[listIndex].cards = cards.map((card, i) => {
-      if (card.id === e.detail.info.id) {
-        let pos = 0;
+    cardDragEnabled = false;
+    setCards(listId, items);
+    if (index === -1) return;
 
-        if (i === 0) {
-          const firstCard = cards[0];
-          pos = firstCard.pos / 2;
-        } else if (i === cards.length - 1) {
-          const lastCard = cards[cards.length - 1];
-          pos = lastCard.pos + card.pos;
-        } else {
-          const prevCard = cards[i - 1];
-          const nextCard = cards[i + 1];
-          pos = (prevCard.pos + nextCard.pos) / 2;
-        }
-
-        const listId = board.lists[listIndex].id;
-        const body = new FormData();
-
-        body.append('pos', pos);
-        body.append('listId', listId);
-        fetch(`/cards/${card.id}`, { method: 'PUT', body });
-
-        return { ...card, pos, listId };
-      }
-      return { ...card };
-    });
-
-    board.lists = [...board.lists];
-    cardDragDisabled = true;
+    const pos = positionAt(items, index);
+    setCards(listId, items.with(index, { ...items[index], pos }));
+    if (!(await send('PUT', `/cards/${info.id}`, { pos, listId }))) await refreshAll();
   }
 </script>
 
-<div class="page flex flex-grow flex-col bg-gradient-to-r from-cyan-500 to-blue-500">
-  <Header name={board.name} />
-  <section
-    class="relative flex flex-grow items-start gap-x-2 overflow-x-auto p-2"
-    use:dndzone={{
-      items: board.lists,
-      flipDurationMs,
-      type: 'lists',
-      dragDisabled: dragDisabled && isMobile,
-      dropTargetStyle: { outline: 'rgba(255, 255, 255, 0.7) solid 2px' }
-    }}
-    on:consider={handleDndConsiderLists}
-    on:finalize={handleDndFinalizeLists}
-  >
-    {#each board.lists as list (list.id)}
-      <List
-        {list}
-        boardId={board.id}
-        {handleDndConsiderCards}
-        {handleDndFinalizeCards}
-        bind:dragDisabled
-        bind:cardDragDisabled
-        {isMobile}
-      />
-    {/each}
-    <NewList boardId={board.id} lastPos={board.lists[board.lists.length - 1]?.pos || 0} />
-  </section>
+<div class="page flex grow flex-col bg-linear-to-r from-cyan-500 to-blue-500">
+  <Header name={board.name} {board} {users} />
+  <div class="relative flex grow items-start gap-x-2 overflow-x-auto p-2">
+    <section
+      class="flex items-start gap-x-2 self-stretch"
+      {@attach fromAction(dndzone, () => ({
+        items: lists,
+        flipDurationMs,
+        type: 'lists',
+        dragDisabled: isTouch && !listDragEnabled,
+        dropTargetStyle: { outline: 'rgba(255, 255, 255, 0.7) solid 2px' }
+      }))}
+      onconsider={onListsConsider}
+      onfinalize={onListsFinalize}
+    >
+      {#each lists as list (list.id)}
+        <List
+          {list}
+          boardId={board.id}
+          cardDragDisabled={isTouch && !cardDragEnabled}
+          onCardsConsider={(e) => setCards(list.id, e.detail.items)}
+          onCardsFinalize={(e) => onCardsFinalize(list.id, e)}
+          onListLongPress={() => (listDragEnabled = true)}
+          onCardLongPress={() => (cardDragEnabled = true)}
+        />
+      {/each}
+    </section>
+    <NewList boardId={board.id} pos={nextPosition(lists)} />
+  </div>
 </div>
-<CardModal {card} boardId={board.id} {user} />
-{#if card}
-  <NewChecklist cardId={card.id} />
-  <DeleteCardPopover cardId={card.id} boardId={board.id} />
+
+{#if card && user}
+  {#key card.id}
+    <CardModal {card} {user} />
+  {/key}
 {/if}
 
 <style>

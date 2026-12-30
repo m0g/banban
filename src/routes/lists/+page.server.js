@@ -1,29 +1,18 @@
-import prisma from '$lib/prisma';
-import { fail, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
+import { requireBoard } from '#lib/server/access.js';
+import { optionalPosition, requiredText } from '#lib/server/form.js';
+import prisma from '#lib/server/prisma.js';
 
+/** @satisfies {import('./$types').Actions} */
 export const actions = {
-	default: async ({ request }) => {
-		const data = await request.formData();
-		let name = data.get('name');
-		let boardId = data.get('boardId');
-		let pos = Number(data.get('pos'));
+  default: async ({ request, locals }) => {
+    const form = await request.formData();
+    const name = requiredText(form, 'name');
+    const pos = optionalPosition(form);
+    const board = await requireBoard(locals, requiredText(form, 'boardId'));
 
-		if (!name || !boardId) {
-			return fail(400, { name, boardId, missing: true });
-		}
+    await prisma.list.create({ data: { name, pos, boardId: board.id } });
 
-		if (typeof name != 'string' || typeof boardId != 'string') {
-			return fail(400, { incorrect: true });
-		}
-
-		await prisma.list.create({
-			data: {
-				name,
-				pos,
-				board: { connect: { id: boardId } }
-			}
-		});
-
-		throw redirect(303, `/boards/${boardId}`);
-	}
+    redirect(303, `/boards/${board.id}`);
+  }
 };

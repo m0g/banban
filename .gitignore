@@ -3,11 +3,18 @@ node_modules
 /build
 /.svelte-kit
 /package
+/src/lib/server/generated
+/result
+/.direnv
 .env
 .env.*
 !.env.example
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
-/prisma/*.db
+# Databases hold password hashes and sessions: never commit them
+*.db
+*.db-*
+*.db.*
 /storage
+/data
 /docker

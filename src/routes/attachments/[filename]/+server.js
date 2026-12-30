@@ -1,43 +1,21 @@
-import { promises as fs } from 'fs';
-import path from 'path';
-import prisma from '$lib/prisma';
-import { json, fail } from '@sveltejs/kit';
+import { requireAttachment } from '#lib/server/access.js';
+import prisma from '#lib/server/prisma.js';
+import { deleteFile, serveFile } from '#lib/server/storage.js';
 
-export async function GET({ params: { filename }, locals }) {
-  if (!locals.user) {
-    return fail(403, 'Unauthorized');
-  }
+/** @type {import('./$types').RequestHandler} */
+export async function GET({ params, locals }) {
+  const { type, filename } = await requireAttachment(locals, { url: params.filename });
 
-  const attachment = await prisma.attachment.findFirst({
-    where: { url: filename }
-  });
-
-  if (attachment) {
-    const filePath = path.join(process.cwd(), 'storage', filename);
-    const asset = await fs.readFile(filePath);
-
-    return new Response(asset);
-  }
+  return serveFile(params.filename, { type, filename });
 }
 
-export async function DELETE({ params: { filename }, locals }) {
-  if (!locals.user) {
-    return fail(403, 'Unauthorized');
-  }
+// Unlike GET, takes the id of the attachment
+/** @type {import('./$types').RequestHandler} */
+export async function DELETE({ params, locals }) {
+  const { id, url } = await requireAttachment(locals, { id: params.filename });
 
-  const attachment = await prisma.attachment.delete({
-    where: { id: filename },
-    include: {
-      user: {
-        where: { id: locals.user.id }
-      }
-    }
-  });
+  await prisma.attachment.delete({ where: { id } });
+  await deleteFile(url);
 
-  if (attachment) {
-    const filePath = path.join(process.cwd(), 'storage', attachment.url);
-    await fs.unlink(filePath);
-  }
-
-  return json({ success: true });
+  return Response.json({ success: true });
 }

@@ -1,45 +1,26 @@
-import prisma from '$lib/prisma';
-import { json, fail } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
+import { requireCheckItem } from '#lib/server/access.js';
+import { optionalText } from '#lib/server/form.js';
+import prisma from '#lib/server/prisma.js';
 
-export async function DELETE({ params: { id }, locals }) {
-  if (!locals.user) {
-    return fail(403, 'Unauthorized');
-  }
+/** @type {import('./$types').RequestHandler} */
+export async function DELETE({ params, locals }) {
+  const { id } = await requireCheckItem(locals, params.id);
 
-  await prisma.checkItem.delete({
-    where: { id }
-  });
+  await prisma.checkItem.delete({ where: { id } });
 
-  return json({ success: true });
+  return Response.json({ success: true });
 }
 
-export async function PUT({ params: { id }, request, locals }) {
-  if (!locals.user) {
-    return fail(403, 'Unauthorized');
-  }
+/** @type {import('./$types').RequestHandler} */
+export async function PUT({ params, request, locals }) {
+  const { id } = await requireCheckItem(locals, params.id);
+  const form = await request.formData();
+  const name = optionalText(form, 'name');
+  const state = optionalText(form, 'state');
+  if (state && !['complete', 'incomplete'].includes(state)) error(400, 'Invalid state');
 
-  const formData = await request.formData();
-  const state = formData.get('state');
-  const name = formData.get('name');
+  await prisma.checkItem.update({ where: { id }, data: { name, state } });
 
-  let data = {};
-
-  if (state) {
-    data = { ...data, state };
-  }
-
-  if (name) {
-    data = { ...data, name };
-  }
-
-  try {
-    await prisma.checkItem.update({
-      where: { id },
-      data
-    });
-  } catch (e) {
-    console.error(e);
-  }
-
-  return json({ success: true });
+  return Response.json({ success: true });
 }

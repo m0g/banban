@@ -1,18 +1,17 @@
-version: '3.7'
-
+# For self-hosting without Coolify, and for trying the production image locally.
 services:
   banban:
-    image: ghcr.io/m0g/banban:latest
-    container_name: banban
-    restart: always
+    image: ghcr.io/m0g/banban:main
     build: .
+    restart: unless-stopped
     environment:
-      DATABASE_URL: file:./db/banban.db
-      PORT: 3000
-      NODE_ENV: production
+      # Public URL of the app. Form submissions from any other origin are rejected.
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
+      DISABLE_SIGNUP: ${DISABLE_SIGNUP:-false}
     volumes:
-      - ./docker/banban:/app/prisma/db
-    expose:
-      - 3000
+      - banban-data:/app/data
     ports:
       - '3000:3000'
+
+volumes:
+  banban-data:

@@ -1,56 +1,47 @@
-import { lucia } from '$lib/server/auth';
-import { error, fail, redirect } from '@sveltejs/kit';
-import { Argon2id } from 'oslo/password';
-import prisma from '$lib/prisma';
+import { fail, redirect } from '@sveltejs/kit';
+import { MAX_PASSWORD_LENGTH, verifyPassword } from '#lib/server/password.js';
+import prisma from '#lib/server/prisma.js';
+import { createRateLimiter } from '#lib/server/rate-limit.js';
+import { createSession } from '#lib/server/session.js';
 
+const windowMs = 15 * 60 * 1000;
+const attemptsPerAccount = createRateLimiter({ limit: 10, windowMs });
+const attemptsPerAddress = createRateLimiter({ limit: 50, windowMs });
+
+/** @type {import('./$types').PageServerLoad} */
+export const load = ({ locals }) => {
+  if (locals.user) redirect(303, '/');
+};
+
+/** @satisfies {import('./$types').Actions} */
 export const actions = {
-  default: async (event) => {
-    const formData = await event.request.formData();
-    const email = formData.get('email');
-    const password = formData.get('password');
+  default: async ({ request, cookies, getClientAddress }) => {
+    const form = await request.formData();
+    const email = form.get('email');
+    const password = form.get('password');
 
-    if (typeof email !== 'string') {
-      return fail(400, {
-        message: 'Invalid username'
-      });
-    }
-    if (typeof password !== 'string' || password.length < 6 || password.length > 255) {
-      return fail(400, {
-        message: 'Invalid password'
-      });
+    if (
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      password.length > MAX_PASSWORD_LENGTH
+    ) {
+      return fail(400, { message: 'Incorrect email or password' });
     }
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
-
-    if (!existingUser) {
-      // NOTE:
-      // Returning immediately allows malicious actors to figure out valid usernames from response times,
-      // allowing them to only focus on guessing passwords in brute-force attacks.
-      // As a preventive measure, you may want to hash passwords even for invalid usernames.
-      // However, valid usernames can be already be revealed with the signup page among other methods.
-      // It will also be much more resource intensive.
-      // Since protecting against this is none-trivial,
-      // it is crucial your implementation is protected against brute-force attacks with login throttling etc.
-      // If usernames are public, you may outright tell the user that the username is invalid.
-      return error(400, {
-        message: 'Incorrect username or password'
-      });
+    const address = getClientAddress();
+    const account = `${address} ${email.toLowerCase().slice(0, 255)}`;
+    if (!attemptsPerAddress.consume(address) || !attemptsPerAccount.consume(account)) {
+      return fail(429, { message: 'Too many attempts, please try again later' });
     }
 
-    const validPassword = await new Argon2id().verify(existingUser.password, password);
-    if (!validPassword) {
-      return error(400, {
-        message: 'Incorrect username or password'
-      });
+    const user = await prisma.user.findUnique({ where: { email: email.trim() } });
+    const valid = await verifyPassword(user?.password, password);
+    if (!user || !valid) {
+      return fail(400, { message: 'Incorrect email or password' });
     }
 
-    const session = await lucia.createSession(existingUser.id, {});
-    const sessionCookie = lucia.createSessionCookie(session.id);
-    event.cookies.set(sessionCookie.name, sessionCookie.value, {
-      path: '.',
-      ...sessionCookie.attributes
-    });
-
-    redirect(302, '/');
+    attemptsPerAccount.reset(account);
+    await createSession(cookies, user.id);
+    redirect(303, '/');
   }
 };

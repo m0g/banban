@@ -1,59 +1,47 @@
 <script>
-  import { invalidateAll } from '$app/navigation';
-  import { Modal, MultiSelect, Avatar, Button } from 'flowbite-svelte';
-  import { getContext } from 'svelte';
+  import { refreshAll } from '$app/navigation';
+  import { Button, Modal, MultiSelect } from 'flowbite-svelte';
+  import { send } from '#lib/api.js';
+  import UserAvatar from './UserAvatar.svelte';
 
-  export let showModal;
-  export let handleClose;
+  /**
+   * @type {{
+   *   open: boolean,
+   *   board: import('#lib/types.d.ts').BoardData,
+   *   users: import('#lib/types.d.ts').PublicUser[]
+   * }}
+   */
+  let { open = $bindable(), board, users } = $props();
+  let selected = $state(/** @type {string[]} */ ([]));
 
-  const users = getContext('users');
-  const board = getContext('board');
+  const candidates = $derived(
+    users
+      .filter(({ id }) => !board.users.some((member) => member.id === id))
+      .map(({ id, name }) => ({ value: id, name }))
+  );
 
-  let selected = [];
-
-  async function handleClick(e) {
-    e.stopPropagation();
-    const body = new FormData();
-    body.append('user_ids', selected);
-
-    const res = await fetch(`/boards/${board.id}`, { method: 'PUT', body });
-    const data = await res.json();
-
-    if (data.success) {
-      invalidateAll();
+  async function onShare() {
+    if (await send('PUT', `/boards/${board.id}`, { user_ids: selected.join(',') })) {
+      selected = [];
+      await refreshAll();
     }
   }
 </script>
 
 <Modal
-  bind:open={showModal}
-  autoclose
-  outsideclose
-  on:close={handleClose}
-  classes={{ body: "bg-slate-500 p-4 md:p-5 space-y-4 flex-1 rounded-lg text-white min-h-96" }}
-  backdropClass="fixed inset-0 z-40 bg-gray-900 bg-opacity-50"
-  dialogClass="fixed top-0 md:inset-0 z-50 w-full p-4 flex overflow-y-auto justify-center items-center max-h-full"
-  defaultClass=""
+  bind:open
+  classes={{ body: 'bg-slate-500 rounded-lg text-white min-h-96', close: 'text-white' }}
 >
   <h2 class="mt-0 text-lg font-bold">Share board</h2>
   <div class="flex gap-2">
-    <MultiSelect
-      class="flex-grow"
-      name="users"
-      items={users.map(({ id, name }) => ({ value: id, name }))}
-      bind:value={selected}
-    />
-    <Button on:click={handleClick}>Share</Button>
+    <MultiSelect class="grow" items={candidates} bind:value={selected} />
+    <Button onclick={onShare} disabled={selected.length === 0}>Share</Button>
   </div>
   <h3>Board members</h3>
   <div class="flex flex-col gap-2">
     {#each board.users as user (user.id)}
       <div class="flex flex-row items-center gap-2">
-        {#if user.avatar}
-          <Avatar src={`/images/${user.avatar}`} class="h-8 w-8" />
-        {:else}
-          <Avatar class="h-8 w-8" />
-        {/if}
+        <UserAvatar {user} />
         <span>{user.name}</span>
       </div>
     {/each}

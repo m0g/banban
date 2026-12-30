@@ -1,13 +1,13 @@
 <script>
-  import '../app.pcss';
-  import NavBar from '../components/NavBar.svelte';
-  import { dev } from '$app/environment';
+  import '../app.css';
+  import { dev } from '$app/env';
+  import NavBar from '#components/NavBar.svelte';
 
+  /** @type {import('./$types').LayoutProps} */
   let { data, children } = $props();
-  let devClass = $derived(dev ? 'border-4 border-red-500' : '');
 </script>
 
-<div class="flex h-screen w-full flex-col {devClass}">
-  <NavBar {data} />
-  {@render children?.()}
+<div class={['flex h-screen w-full flex-col', dev && 'border-4 border-red-500']}>
+  <NavBar user={data.user} />
+  {@render children()}
 </div>

@@ -1,39 +1,24 @@
-import prisma from '$lib/prisma';
-import { fail, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
+import { requireUser } from '#lib/server/access.js';
+import { requiredText } from '#lib/server/form.js';
+import prisma from '#lib/server/prisma.js';
 
+/** @type {import('./$types').PageServerLoad} */
+export const load = async ({ locals }) => ({
+  boards: await prisma.board.findMany({
+    where: { users: { some: { id: requireUser(locals).id } } },
+    select: { id: true, name: true }
+  })
+});
+
+/** @satisfies {import('./$types').Actions} */
 export const actions = {
-	default: async ({ request, locals }) => {
-		if (!locals.user) redirect(302, '/signin');
+  default: async ({ request, locals }) => {
+    const user = requireUser(locals);
+    const name = requiredText(await request.formData(), 'name');
 
-		const data = await request.formData();
-		let name = data.get('name');
+    await prisma.board.create({ data: { name, users: { connect: { id: user.id } } } });
 
-		if (!name) {
-			return fail(400, { name, missing: true });
-		}
-
-		if (typeof name != 'string') {
-			return fail(400, { incorrect: true });
-		}
-
-		await prisma.board.create({
-			data: {
-				name,
-				users: { connect: { id: locals.user.id } }
-			}
-		});
-
-		throw redirect(303, '/boards');
-	}
-};
-
-export const load = async ({ locals }) => {
-	if (!locals.user) redirect(302, '/signin');
-
-	const user = await prisma.user.findUnique({
-		where: { id: locals.user.id },
-		include: { boards: true }
-	});
-
-	return { boards: user.boards };
+    redirect(303, '/boards');
+  }
 };

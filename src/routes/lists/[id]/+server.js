@@ -1,29 +1,16 @@
-import prisma from '$lib/prisma';
-import { json, fail } from '@sveltejs/kit';
+import { requireList } from '#lib/server/access.js';
+import { optionalPosition, optionalText } from '#lib/server/form.js';
+import prisma from '#lib/server/prisma.js';
 
-export async function PUT({ params: { id }, request, locals }) {
-	if (!locals.user) {
-		return fail(403, 'Unauthorized');
-	}
+/** @type {import('./$types').RequestHandler} */
+export async function PUT({ params, request, locals }) {
+  const list = await requireList(locals, params.id);
+  const form = await request.formData();
 
-	const formData = await request.formData();
-	const pos = Number(formData.get('pos'));
-	const name = formData.get('name');
+  await prisma.list.update({
+    where: { id: list.id },
+    data: { name: optionalText(form, 'name'), pos: optionalPosition(form) }
+  });
 
-	let data = {};
-
-	if (pos) {
-		data = { ...data, pos };
-	}
-
-	if (name) {
-		data = { ...data, name };
-	}
-
-	await prisma.list.update({
-		where: { id },
-		data
-	});
-
-	return json({ success: true });
+  return Response.json({ success: true });
 }

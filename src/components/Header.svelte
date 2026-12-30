@@ -3,25 +3,27 @@
   import { UserAddSolid } from 'flowbite-svelte-icons';
   import ShareBoardModal from './ShareBoardModal.svelte';
 
-  export let name;
-  export let shareDisabled = false;
-
-  let showModal = false;
-
-  function handleClick() {
-    showModal = true;
-  }
+  /**
+   * The board can be shared from here when it is given.
+   * @type {{
+   *   name: string,
+   *   board?: import('#lib/types.d.ts').BoardData,
+   *   users?: import('#lib/types.d.ts').PublicUser[]
+   * }}
+   */
+  let { name, board, users = [] } = $props();
+  let showModal = $state(false);
 </script>
 
-<div class="bg-backdrop-blur z-10 flex justify-between bg-gray-700/30 p-4">
-  <div class="flex flex-grow items-center justify-center">
+<div class="z-10 flex justify-between bg-gray-700/30 p-4 backdrop-blur-sm">
+  <div class="flex grow items-center justify-center">
     <h1 class="font-bold text-white">{name}</h1>
   </div>
-  {#if !shareDisabled}
-    <div>
-      <Button on:click={handleClick}><UserAddSolid class="me-1 h-5 w-5" /> Share</Button>
-    </div>
+  {#if board}
+    <Button onclick={() => (showModal = true)}><UserAddSolid class="me-1 h-5 w-5" /> Share</Button>
   {/if}
 </div>
 
-<ShareBoardModal {showModal} handleClose={() => (showModal = false)} />
+{#if board}
+  <ShareBoardModal bind:open={showModal} {board} {users} />
+{/if}

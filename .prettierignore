@@ -1,4 +1,12 @@
-# Ignore files for PNPM, NPM and YARN
-pnpm-lock.yaml
+.DS_Store
+node_modules
+/build
+/.svelte-kit
+/src/lib/server/generated
+/storage
+/data
+/docker
+/static
+/prisma/migrations
 package-lock.json
-yarn.lock
+flake.lock

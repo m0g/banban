@@ -1,62 +1,58 @@
 <script>
+  import { version } from '$app/env';
+  import { enhance } from '$app/forms';
   import {
-    Avatar,
-    Navbar,
-    NavBrand,
-    NavUl,
-    NavLi,
     Dropdown,
+    DropdownDivider,
+    DropdownGroup,
     DropdownHeader,
     DropdownItem,
-    DropdownDivider
+    Navbar,
+    NavBrand
   } from 'flowbite-svelte';
-  import RecentBoards from '../components/RecentBoards.svelte';
-  import { enhance } from '$app/forms';
-  import { version } from '$app/environment';
+  import RecentBoards from './RecentBoards.svelte';
+  import UserAvatar from './UserAvatar.svelte';
 
-  let { data } = $props();
+  /** @type {{ user: import('../routes/$types').LayoutData['user'] }} */
+  let { user } = $props();
 </script>
 
-<Navbar color="dark">
-  <div class="flex gap-2">
+<Navbar fluid color="dark">
+  <div class="flex items-center gap-2">
     <NavBrand href="/" class="flex gap-2">
       <img src="/favicon.svg" alt="BanBan logo" class="w-8" />
       <div class="flex flex-col">
-        <span class="self-center whitespace-nowrap text-xl font-semibold dark:text-white">
+        <span class="self-center text-xl font-semibold whitespace-nowrap dark:text-white">
           BanBan
         </span>
-        <span class="text-xs">{version}</span>
+        <span class="text-xs text-gray-400">{version}</span>
       </div>
     </NavBrand>
-    {#if data.isLoggedIn && data.user.boards.length > 0}
-      <RecentBoards boards={data.user.boards} />
+    {#if user && user.boards.length > 0}
+      <RecentBoards boards={user.boards} />
     {/if}
-    <NavUl>
-      {#if !data.isLoggedIn}
-        <NavLi href="/signin">Sign in</NavLi>
-        <NavLi href="/signup">Sign up</NavLi>
-      {/if}
-    </NavUl>
+    {#if !user}
+      <a href="/signin" class="px-2 text-white hover:underline">Sign in</a>
+      <a href="/signup" class="px-2 text-white hover:underline">Sign up</a>
+    {/if}
   </div>
-  {#if data.isLoggedIn}
-    {#if data.user.avatar}
-      <Avatar id="user-drop" src={`/images/${data.user.avatar}`} class="cursor-pointer" />
-    {:else}
-      <Avatar id="user-drop" class="cursor-pointer" />
-    {/if}
-    <Dropdown triggeredBy="#user-drop" class="rounded-lg border border-gray-500">
+  {#if user}
+    <div class="cursor-pointer" role="button" tabindex="0" aria-label="User menu">
+      <UserAvatar {user} class="h-10 w-10" />
+    </div>
+    <Dropdown class="rounded-lg border border-gray-500">
       <DropdownHeader>
-        <span class="block text-sm">{data.user.name}</span>
-        <span class="block truncate text-sm font-medium">{data.user.email}</span>
+        <span class="block text-sm">{user.name}</span>
+        <span class="block truncate text-sm font-medium">{user.email}</span>
       </DropdownHeader>
-      <DropdownItem href={`/users/${data.user.id}`}>Profile</DropdownItem>
-      <DropdownItem href="/settings">Settings</DropdownItem>
+      <DropdownGroup>
+        <DropdownItem href={`/users/${user.id}`}>Profile</DropdownItem>
+        <DropdownItem href="/settings">Settings</DropdownItem>
+      </DropdownGroup>
       <DropdownDivider />
-      <DropdownItem>
-        <form method="post" use:enhance action="/signout">
-          <button type="submit">Sign out</button>
-        </form>
-      </DropdownItem>
+      <form method="post" {@attach enhance()} action="/signout" class="px-4 py-2">
+        <button type="submit" class="w-full cursor-pointer text-left text-sm">Sign out</button>
+      </form>
     </Dropdown>
   {/if}
 </Navbar>

@@ -1,36 +1,4 @@
-import prisma from '$lib/prisma';
-import { redirect } from '@sveltejs/kit';
+import { getBoardView } from '#lib/server/views.js';
 
-export const load = async ({ params: { id }, locals }) => {
-  if (!locals.user) redirect(302, '/signin');
-
-  // Todo: check that the board belongs to the user
-  const board = await prisma.board.findUnique({
-    where: { id },
-    include: {
-      users: true,
-      lists: {
-        orderBy: { pos: 'asc' },
-        include: {
-          cards: {
-            orderBy: { pos: 'asc' },
-            include: {
-              attachments: true,
-              comments: true,
-              checklists: {
-                include: { checkItems: true }
-              }
-            }
-          }
-        }
-      }
-    }
-  });
-
-  const users = await prisma.user.findMany();
-
-  return {
-    board,
-    users: users.map(({ id, email, name, avatar }) => ({ id, email, name, avatar }))
-  };
-};
+/** @type {import('./$types').PageServerLoad} */
+export const load = ({ params, locals }) => getBoardView(locals, params.id);

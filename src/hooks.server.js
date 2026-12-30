@@ -1,31 +1,27 @@
-import { lucia } from '$lib/server/auth';
+import { error, redirect } from '@sveltejs/kit';
+import { validateSession } from '#lib/server/session.js';
 
-export const handle = async ({ event, resolve }) => {
-	const sessionId = event.cookies.get(lucia.sessionCookieName);
-	if (!sessionId) {
-		event.locals.user = null;
-		event.locals.session = null;
-		return resolve(event);
-	}
+// Everything else requires a session
+const PUBLIC_ROUTES = new Set(['/signin', '/signup', '/healthz']);
 
-	const { session, user } = await lucia.validateSession(sessionId);
-	if (session && session.fresh) {
-		const sessionCookie = lucia.createSessionCookie(session.id);
-		// sveltekit types deviates from the de-facto standard
-		// you can use 'as any' too
-		event.cookies.set(sessionCookie.name, sessionCookie.value, {
-			path: '.',
-			...sessionCookie.attributes
-		});
-	}
-	if (!session) {
-		const sessionCookie = lucia.createBlankSessionCookie();
-		event.cookies.set(sessionCookie.name, sessionCookie.value, {
-			path: '.',
-			...sessionCookie.attributes
-		});
-	}
-	event.locals.user = user;
-	event.locals.session = session;
-	return resolve(event);
-};
+/** @type {import('@sveltejs/kit/hooks').Handle} */
+export async function handle({ event, resolve }) {
+  Object.assign(event.locals, await validateSession(event.cookies));
+
+  const { id } = event.route;
+  if (!event.locals.user && id !== null && !PUBLIC_ROUTES.has(id)) {
+    if (event.request.method === 'GET') redirect(303, '/signin');
+    error(401, 'Unauthorized');
+  }
+
+  const response = await resolve(event);
+
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('Referrer-Policy', 'same-origin');
+  if (event.url.protocol === 'https:') {
+    response.headers.set('Strict-Transport-Security', 'max-age=31536000');
+  }
+
+  return response;
+}

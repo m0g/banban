@@ -1,22 +1,19 @@
-import prisma from '$lib/prisma';
+import prisma from '#lib/server/prisma.js';
 
-function exclude(user, keys) {
-  return Object.fromEntries(Object.entries(user).filter(([key]) => !keys.includes(key)));
-}
-
+/** @type {import('./$types').LayoutServerLoad} */
 export async function load({ locals }) {
-  let userWithoutPass;
+  if (!locals.user) return { user: null };
 
-  if (locals.user) {
-    const user = await prisma.user.findUnique({
-      where: { id: locals.user.id },
-      include: { boards: true }
-    });
-    userWithoutPass = exclude(user, ['password', 'date']);
-  }
+  const user = await prisma.user.findUnique({
+    where: { id: locals.user.id },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      avatar: true,
+      boards: { select: { id: true, name: true } }
+    }
+  });
 
-  return {
-    isLoggedIn: !!locals.user,
-    user: userWithoutPass
-  };
+  return { user };
 }

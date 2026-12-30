@@ -1,64 +1,62 @@
 <script>
-  import { onMount, onDestroy } from 'svelte';
   import { Editor } from '@tiptap/core';
   import StarterKit from '@tiptap/starter-kit';
-  import Link from '@tiptap/extension-link';
-  import CodeBlock from '@tiptap/extension-code-block';
   import { Button } from 'flowbite-svelte';
+  import { onMount } from 'svelte';
   import TipTapToolbar from './TipTapToolbar.svelte';
 
-  let { onSubmit, onCancel, value } = $props();
+  /** @type {{ value: string, onSubmit: (html: string) => void, onCancel: () => void }} */
+  let { value, onSubmit, onCancel } = $props();
+
+  /** @type {HTMLElement | undefined} */
   let element = $state();
-  let editor = $state();
+  // Wrapped so that a new object, created on each transaction, updates the toolbar
+  let current = $state.raw(/** @type {{ editor: Editor } | null} */ (null));
 
   onMount(() => {
-    editor = new Editor({
-      element: element,
-      extensions: [StarterKit, Link, CodeBlock],
-      editorProps: {
-        attributes: {
-          class: 'editor-prose mx-4 my-2'
-        }
-      },
-      content: value === null ? '' : value,
-      onTransaction: () => {
-        // force re-render so `editor.isActive` works as expected
-        editor = editor;
+    const editor = new Editor({
+      element,
+      extensions: [StarterKit],
+      editorProps: { attributes: { class: 'editor-prose mx-4 my-2' } },
+      content: value,
+      onTransaction: ({ editor, transaction }) => {
+        // Unmounting a focused editor blurs it while Svelte is rendering, when state cannot change
+        if (transaction.getMeta('blur')) return;
+        current = { editor };
       }
     });
+    current = { editor };
     editor.commands.focus();
+
+    return () => editor.destroy();
   });
 
-  onDestroy(() => {
-    if (editor) {
-      editor.destroy();
-    }
-  });
+  function submit() {
+    if (!current) return;
+    onSubmit(current.editor.isEmpty ? '' : current.editor.getHTML());
+  }
 
-  function handleKeyboard(e) {
-    if (e.keyCode === 27) {
+  /** @param {KeyboardEvent} e */
+  function onkeydown(e) {
+    if (e.key === 'Escape') {
+      e.preventDefault(); // keep the surrounding modal open
       e.stopPropagation();
-      onCancel(e);
+      onCancel();
     } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
       e.stopPropagation();
-      onSubmit(editor.getHTML());
+      submit();
     }
   }
 </script>
 
-<div class="rounded-lg border-2" onkeydown={handleKeyboard}>
-  {#if editor}
-    <TipTapToolbar {editor} />
+<div class="rounded-lg border-2" role="presentation" onkeydowncapture={onkeydown}>
+  {#if current}
+    <TipTapToolbar {current} />
   {/if}
-
   <div bind:this={element}></div>
 </div>
 <div class="flex flex-row gap-4">
-  <Button
-    onclick={(e) => {
-      e.stopPropagation();
-      onSubmit(editor.getHTML());
-    }}>Save</Button
-  >
+  <Button onclick={submit}>Save</Button>
   <Button color="alternative" onclick={onCancel}>Cancel</Button>
 </div>

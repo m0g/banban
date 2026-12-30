@@ -1,28 +1,39 @@
 <script>
-  import { Input, Button, Popover } from 'flowbite-svelte';
   import { enhance } from '$app/forms';
-  import { invalidateAll } from '$app/navigation';
+  import { Button, Input, Popover } from 'flowbite-svelte';
+  import { CheckCircleSolid } from 'flowbite-svelte-icons';
+  import { stayOnPage } from '#lib/api.js';
 
-  export let cardId;
-
-  function onEnhance({ formElement }) {
-    return async ({ update }) => {
-      document.querySelector('#createChecklist')?.click();
-      invalidateAll();
-    };
-  }
+  /** @type {{ cardId: string }} */
+  let { cardId } = $props();
+  let isOpen = $state(false);
 </script>
 
+<Button color="blue" class="relative w-full">
+  <CheckCircleSolid class="absolute left-4 h-4 w-4" /> Checklist
+</Button>
 <Popover
-  class="z-60 fixed w-64 text-sm font-light"
+  bind:isOpen
+  class="w-64 text-sm font-light"
   title="Add checklist"
-  triggeredBy="#createChecklist"
   trigger="click"
   placement="bottom"
   arrow={false}
 >
-  <form class="flex flex-col gap-y-2" action="/checklists" method="post" use:enhance={onEnhance}>
-    <Input type="text" name="name" placeholder="Enter checklist title" autofocus />
+  <form
+    class="flex flex-col gap-y-2"
+    action="/checklists"
+    method="post"
+    {@attach enhance(stayOnPage(() => (isOpen = false)))}
+  >
+    <Input
+      type="text"
+      name="name"
+      placeholder="Enter checklist title"
+      required
+      maxlength={255}
+      autofocus
+    />
     <input type="hidden" name="cardId" value={cardId} />
     <Button type="submit">Add checklist</Button>
   </form>

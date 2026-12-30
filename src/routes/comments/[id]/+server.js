@@ -1,19 +1,11 @@
-import prisma from '$lib/prisma';
-import { json, fail } from '@sveltejs/kit';
+import { requireOwnComment } from '#lib/server/access.js';
+import prisma from '#lib/server/prisma.js';
 
-export async function DELETE({ params: { id }, locals }) {
-  if (!locals.user) {
-    return fail(403, 'Unauthorized');
-  }
+/** @type {import('./$types').RequestHandler} */
+export async function DELETE({ params, locals }) {
+  const { id } = await requireOwnComment(locals, params.id);
 
-  await prisma.comment.delete({
-    where: { id },
-    include: {
-      user: {
-        where: { id: locals.user.id }
-      }
-    }
-  });
+  await prisma.comment.delete({ where: { id } });
 
-  return json({ success: true });
+  return Response.json({ success: true });
 }

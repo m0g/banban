@@ -1,40 +1,31 @@
 <script>
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
+  import { send } from '#lib/api.js';
   import TipTap from './TipTap.svelte';
 
-  let { card } = $props();
+  /** @type {{ cardId: string }} */
+  let { cardId } = $props();
   let showForm = $state(false);
 
-  async function handleSubmit(value) {
-    const body = new FormData();
-
-    body.append('text', value);
-    body.append('cardId', card.id);
-
-    const res = await fetch('/comments', { method: 'POST', body });
-    const data = await res.json();
-
-    if (data.success) {
+  /** @param {string} text */
+  async function onSubmit(text) {
+    if (await send('POST', '/comments', { text, cardId })) {
       showForm = false;
-      invalidateAll();
+      await refreshAll();
     }
-  }
-
-  function handleCancel(e) {
-    e.stopPropagation();
-    showForm = false;
   }
 </script>
 
 {#if showForm}
-  <div class="flex flex-col gap-2" action="/comments" method="post">
-    <TipTap value="" onSubmit={handleSubmit} onCancel={handleCancel} />
+  <div class="flex flex-col gap-2">
+    <TipTap value="" {onSubmit} onCancel={() => (showForm = false)} />
   </div>
 {:else}
-  <div
-    class="white flex-grow rounded-lg bg-gray-600 px-2 py-1 text-gray-400"
-    onclick={() => (showForm = !showForm)}
+  <button
+    type="button"
+    class="grow cursor-pointer rounded-lg bg-gray-600 px-2 py-1 text-left text-gray-400"
+    onclick={() => (showForm = true)}
   >
     Write a comment...
-  </div>
+  </button>
 {/if}

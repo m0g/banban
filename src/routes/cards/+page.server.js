@@ -1,45 +1,29 @@
-import prisma from '$lib/prisma';
-import { fail, redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
+import { requireList, requireUser } from '#lib/server/access.js';
+import { optionalPosition, requiredText } from '#lib/server/form.js';
+import prisma from '#lib/server/prisma.js';
 
+/** @satisfies {import('./$types').Actions} */
 export const actions = {
-  // Create a card
   default: async ({ request, locals }) => {
-    if (!locals.user) {
-      return fail(403, 'Unauthorized');
-    }
+    const { id: userId } = requireUser(locals);
+    const form = await request.formData();
+    const name = requiredText(form, 'name');
+    const pos = optionalPosition(form);
+    const { id: listId, boardId } = await requireList(locals, requiredText(form, 'listId'));
+    if (!boardId) error(404, 'Not found');
 
-    const data = await request.formData();
-    let name = data.get('name');
-    let listId = data.get('listId');
-    let boardId = data.get('boardId');
-    let pos = parseInt(data.get('pos'));
-
-    if (!name || !listId || !boardId) {
-      return fail(400, { name, listId, boardId, missing: true });
-    }
-
-    if (typeof name != 'string' || typeof listId != 'string' || typeof boardId != 'string') {
-      return fail(400, { incorrect: true });
-    }
-
-    const card = await prisma.card.create({
+    await prisma.card.create({
       data: {
         name,
         pos,
         list: { connect: { id: listId } },
         board: { connect: { id: boardId } },
-        user: { connect: { id: locals.user.id } }
+        user: { connect: { id: userId } },
+        actions: { create: { type: 'createCard', userId } }
       }
     });
 
-    await prisma.action.create({
-      data: {
-        type: 'createCard',
-        card: { connect: { id: card.id } },
-        user: { connect: { id: locals.user.id } }
-      }
-    });
-
-    throw redirect(303, `/boards/${boardId}`);
+    redirect(303, `/boards/${boardId}`);
   }
 };

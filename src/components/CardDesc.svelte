@@ -1,34 +1,40 @@
 <script>
+  import { refreshAll } from '$app/navigation';
+  import { send } from '#lib/api.js';
   import TipTap from './TipTap.svelte';
 
+  /** @type {{ card: import('#lib/types.d.ts').CardData }} */
   let { card } = $props();
   let showForm = $state(false);
 
-  async function handleSubmit(value) {
-    const body = new FormData();
-
-    body.append('desc', value);
-
-    const res = await fetch(`/cards/${card.id}`, { method: 'PUT', body });
-    const data = await res.json();
-
-    if (data.success) {
+  /** @param {string} desc */
+  async function onSubmit(desc) {
+    if (await send('PUT', `/cards/${card.id}`, { desc })) {
+      await refreshAll();
       showForm = false;
-      card.desc = value;
     }
   }
 
-  function handleCancel(e) {
-    e.stopPropagation();
-    showForm = false;
+  /** @param {Event} e */
+  function onOpen(e) {
+    // Let the links of the description work
+    if (e.target instanceof Element && e.target.closest('a')) return;
+    showForm = true;
   }
 </script>
 
 {#if showForm}
-  <TipTap value={card.desc} onSubmit={handleSubmit} onCancel={handleCancel} />
+  <TipTap value={card.desc} {onSubmit} onCancel={() => (showForm = false)} />
 {:else}
-  <div class="editor-prose" onclick={() => (showForm = !showForm)}>
+  <div
+    class="editor-prose cursor-pointer"
+    role="button"
+    tabindex="0"
+    onclick={onOpen}
+    onkeydown={(e) => e.key === 'Enter' && onOpen(e)}
+  >
     {#if card.desc}
+      <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized in getCardView -->
       {@html card.desc}
     {:else}
       <span>Add a more detailed description...</span>
