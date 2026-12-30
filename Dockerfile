@@ -33,4 +33,6 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT}/healthz`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node build"]
+# Compose passes unset variables as empty strings, which the server rejects. Without ORIGIN, it uses
+# https:// and the Host header, which is right behind a reverse proxy.
+CMD ["sh", "-c", "[ -n \"$ORIGIN\" ] || unset ORIGIN; node_modules/.bin/prisma migrate deploy && exec node build"]

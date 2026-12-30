@@ -5,8 +5,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      # Public URL of the app. Form submissions from any other origin are rejected.
-      # Required, but only checked when the container starts: Coolify does not pass it to the build.
+      # Public URL of the app. By default, https:// followed by the domain of the request.
       ORIGIN: ${ORIGIN:-}
       DISABLE_SIGNUP: ${DISABLE_SIGNUP:-false}
       # Header with the address of the visitor, set by the reverse proxy

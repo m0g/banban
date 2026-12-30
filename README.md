@@ -29,7 +29,7 @@ Before committing: `npm run format`, `npm run lint` and `npm run check`.
 
    | Variable          | Value                        |                                                        |
    | ----------------- | ---------------------------- | ------------------------------------------------------ |
-   | `ORIGIN`          | `https://banban.example.com` | Required. Exact public URL, without a trailing slash   |
+   | `ORIGIN`          | `https://banban.example.com` | Optional. Only if the domain is not detected correctly |
    | `ADDRESS_HEADER`  | `x-forwarded-for`            | Recommended. Limits sign-in attempts per visitor       |
    | `DISABLE_SIGNUP`  | `true`                       | Optional. Set it once everyone has an account          |
    | `BODY_SIZE_LIMIT` | `50M`                        | Optional. Maximum size of an upload (`50M` by default) |
@@ -45,8 +45,9 @@ volume regularly.
 ## Self-hosting with Docker Compose
 
 ```bash
-ORIGIN=https://banban.example.com docker compose up -d
+docker compose up -d
 ```
 
-`ORIGIN` is required; use `http://localhost:3000` to try the image locally. If it does not match the URL
-in the browser, forms fail with "Cross-site POST form submissions are forbidden". Session cookies require HTTPS, except on `localhost`.
+Put it behind a reverse proxy that serves it over HTTPS and forwards the `Host` header. To try the image
+locally, set `ORIGIN=http://localhost:3000`. If forms fail with "Cross-site POST form submissions are
+forbidden", set `ORIGIN` to the exact URL shown in the browser. Session cookies require HTTPS, except on `localhost`.
