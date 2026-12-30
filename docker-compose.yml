@@ -1,4 +1,4 @@
-# For self-hosting without Coolify, and for trying the production image locally.
+# For Coolify (Docker Compose build pack), and for self-hosting behind a reverse proxy.
 services:
   banban:
     image: ghcr.io/m0g/banban:main
@@ -6,12 +6,15 @@ services:
     restart: unless-stopped
     environment:
       # Public URL of the app. Form submissions from any other origin are rejected.
-      ORIGIN: ${ORIGIN:-http://localhost:3000}
+      ORIGIN: ${ORIGIN:?Set it to the public URL of the app}
       DISABLE_SIGNUP: ${DISABLE_SIGNUP:-false}
+      # Header with the address of the visitor, set by the reverse proxy
+      ADDRESS_HEADER: ${ADDRESS_HEADER:-}
     volumes:
       - banban-data:/app/data
     ports:
-      - '3000:3000'
+      # Only reachable from the server itself: visitors go through the reverse proxy
+      - '127.0.0.1:3000:3000'
 
 volumes:
   banban-data:

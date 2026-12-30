@@ -20,6 +20,7 @@ Before committing: `npm run format`, `npm run lint` and `npm run check`.
 ## Deploying on Coolify
 
 1. Create a new resource from this Git repository, with the **Dockerfile** build pack.
+   **Docker Compose** works too: it already declares the volume of step 3.
 2. Set **Ports Exposes** to `3000` and choose a domain, with `https://`.
 3. In **Persistent Storage**, add a **volume** mounted on `/app/data`. It holds the database and the
    uploads: without it, **everything is lost on each deployment**. Prefer a volume over a bind mount,
@@ -47,4 +48,5 @@ volume regularly.
 ORIGIN=https://banban.example.com docker compose up -d
 ```
 
-`ORIGIN` defaults to `http://localhost:3000`. Session cookies require HTTPS, except on `localhost`.
+`ORIGIN` is required; use `http://localhost:3000` to try the image locally. If it does not match the URL
+in the browser, forms fail with "Cross-site POST form submissions are forbidden". Session cookies require HTTPS, except on `localhost`.
