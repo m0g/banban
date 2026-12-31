@@ -22,7 +22,7 @@
 {#if canDelete}
   <button
     type="button"
-    class="self-start rounded-sm text-xs text-muted hover:text-ink hover:underline"
+    class="self-start rounded-sm text-xs text-muted hover:text-ink hover:underline pointer-coarse:py-2 pointer-coarse:pr-4"
     onclick={() => (confirming = true)}
   >
     Delete

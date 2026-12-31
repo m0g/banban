@@ -16,7 +16,7 @@
 
 {#if ui.openForm === 'new-list'}
   <form
-    class="flex w-72 shrink-0 flex-col gap-2 rounded-xl border border-line bg-surface p-2 shadow-card"
+    class="flex w-[82vw] shrink-0 snap-center flex-col gap-2 rounded-xl border border-line bg-surface p-2 shadow-card sm:w-72"
     action="/lists"
     method="post"
     {@attach enhance(stayOnPage(close))}
@@ -42,7 +42,7 @@
 {:else}
   <button
     type="button"
-    class="flex w-72 shrink-0 items-center gap-2 rounded-xl bg-black/20 px-4 py-3 text-sm font-medium transition-colors hover:bg-black/30"
+    class="flex w-[82vw] shrink-0 snap-center items-center gap-2 rounded-xl bg-black/20 px-4 py-3 text-sm font-medium transition-colors hover:bg-black/30 sm:w-72"
     onclick={(e) => {
       e.stopPropagation();
       ui.openForm = 'new-list';

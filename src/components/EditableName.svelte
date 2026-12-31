@@ -66,7 +66,7 @@
     tabindex="0"
     title="Click to rename"
     class={[
-      '-mx-1.5 min-w-0 grow rounded-md px-1.5 py-0.5 text-left wrap-anywhere transition-colors hover:bg-white/8',
+      '-mx-1.5 min-w-0 grow rounded-md px-1.5 py-0.5 text-left wrap-anywhere transition-colors hover:bg-white/8 pointer-coarse:py-2',
       className
     ]}
     onclick={open}

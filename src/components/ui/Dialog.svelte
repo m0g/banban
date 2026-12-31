@@ -11,7 +11,10 @@
   <Dialog.Portal>
     <Dialog.Overlay class={overlayClass} />
     <Dialog.Content
-      class={[dialogClass, 'top-[12vh] flex max-h-[80dvh] max-w-md flex-col gap-4 p-5']}
+      class={[
+        dialogClass,
+        'top-3 flex max-h-[calc(100dvh-1.5rem)] max-w-md flex-col gap-4 p-5 sm:top-[12vh] sm:max-h-[80dvh]'
+      ]}
       aria-describedby={undefined}
     >
       <div class="flex items-center justify-between">

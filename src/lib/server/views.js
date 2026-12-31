@@ -68,7 +68,7 @@ export async function getCardView(locals, id) {
       id: true,
       name: true,
       desc: true,
-      list: { select: { name: true } },
+      list: { select: { id: true, name: true } },
       attachments: { select: { id: true, url: true, filename: true } },
       checklists: {
         orderBy: { date: 'asc' },

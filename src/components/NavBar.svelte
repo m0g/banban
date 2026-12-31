@@ -34,7 +34,10 @@
   </div>
   {#if user}
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger class="rounded-full" aria-label="User menu">
+      <DropdownMenu.Trigger
+        class="relative rounded-full pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
+        aria-label="User menu"
+      >
         <UserAvatar {user} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

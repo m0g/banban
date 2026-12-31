@@ -94,6 +94,8 @@ Core entities managed by Prisma:
 - bits-ui closes dialogs on Escape: use the `escapeKey` attachment on forms that Escape should only cancel
 - Import icons one by one: `@lucide/svelte/icons/<name>`
 - `svelte-dnd-action` does not start a drag from `<button>` elements
+- Touch screens: enlarge targets with the `pointer-coarse:` variant, and keep the text of fields at 16px
+  or more there, otherwise iOS zooms in. Use `max-sm:`/`sm:` for the layout only
 
 ## Testing
 

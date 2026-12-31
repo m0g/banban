@@ -59,7 +59,7 @@
 
   /** @param {boolean} active */
   const toggleClass = (active) => [
-    'inline-flex size-8 items-center justify-center rounded-md transition-colors',
+    'inline-flex size-8 items-center justify-center rounded-md transition-colors pointer-coarse:size-10',
     active ? 'bg-white/15 text-ink' : 'text-muted hover:bg-white/10 hover:text-ink'
   ];
 
@@ -102,7 +102,7 @@
     <Popover.Portal>
       <!-- The editor takes the focus back by itself -->
       <Popover.Content
-        class={[floatingClass, 'w-80 p-3']}
+        class={[floatingClass, 'w-80 max-w-[calc(100vw-1.5rem)] p-3']}
         align="start"
         sideOffset={6}
         onCloseAutoFocus={(e) => {

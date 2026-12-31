@@ -6,7 +6,7 @@
   import { refreshAll } from '$app/navigation';
   import { dndzone } from 'svelte-dnd-action';
   import { send } from '#lib/api.js';
-  import { longpress, nextPosition } from '#lib/helpers.js';
+  import { nextPosition, TOUCH_DRAG_DELAY_MS } from '#lib/helpers.js';
   import Card from './Card.svelte';
   import EditableName from './EditableName.svelte';
   import NewCard from './NewCard.svelte';
@@ -22,22 +22,11 @@
    * @type {{
    *   list: import('#lib/types.d.ts').ListData,
    *   boardId: string,
-   *   cardDragDisabled: boolean,
    *   onCardsConsider: (e: CardsEvent) => void,
-   *   onCardsFinalize: (e: CardsEvent) => void,
-   *   onListLongPress: () => void,
-   *   onCardLongPress: () => void
+   *   onCardsFinalize: (e: CardsEvent) => void
    * }}
    */
-  let {
-    list,
-    boardId,
-    cardDragDisabled,
-    onCardsConsider,
-    onCardsFinalize,
-    onListLongPress,
-    onCardLongPress
-  } = $props();
+  let { list, boardId, onCardsConsider, onCardsFinalize } = $props();
 
   const flipDurationMs = 200;
 
@@ -48,8 +37,7 @@
 </script>
 
 <div
-  class="flex max-h-full w-72 min-w-72 cursor-grab flex-col rounded-xl border border-line bg-surface shadow-card"
-  {@attach longpress(onListLongPress)}
+  class="flex max-h-full w-[82vw] shrink-0 cursor-grab snap-center flex-col rounded-xl border border-line bg-surface shadow-card sm:w-72"
 >
   <div class="flex items-center gap-2 py-2 pr-2 pl-4">
     <EditableName
@@ -84,16 +72,17 @@
       items: list.cards,
       flipDurationMs,
       type: 'cards',
-      dragDisabled: cardDragDisabled,
+      delayTouchStart: TOUCH_DRAG_DELAY_MS,
+      useCursorForDetection: true,
       dropTargetStyle: {},
       dropTargetClasses: ['drop-target']
     }))}
     onconsider={onCardsConsider}
     onfinalize={onCardsFinalize}
-    class="mx-2 flex min-h-10 flex-col gap-y-2 overflow-x-hidden overflow-y-auto"
+    class="mx-2 flex min-h-10 flex-col gap-y-2 overflow-x-hidden overflow-y-auto overscroll-y-contain"
   >
     {#each list.cards as card (card.id)}
-      <Card {card} onLongPress={onCardLongPress} />
+      <Card {card} />
     {/each}
   </div>
   <NewCard listId={list.id} pos={nextPosition(list.cards)} />

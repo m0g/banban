@@ -29,7 +29,7 @@
   <Checkbox.Root
     bind:checked={() => isChecked, onToggle}
     aria-label={checkItem.name}
-    class="flex size-4.5 shrink-0 items-center justify-center rounded-[5px] border border-white/30 text-canvas transition-colors hover:border-white/60 data-[state=checked]:border-primary-500 data-[state=checked]:bg-primary-500"
+    class="relative flex size-4.5 shrink-0 items-center justify-center rounded-[5px] border border-white/30 text-canvas transition-colors hover:border-white/60 data-[state=checked]:border-primary-500 data-[state=checked]:bg-primary-500 pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-right-1.5 pointer-coarse:after:-left-3"
   >
     {#if isChecked}<Check class="size-3.5" strokeWidth={3} />{/if}
   </Checkbox.Root>

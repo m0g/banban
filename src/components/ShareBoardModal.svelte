@@ -39,7 +39,7 @@
 </script>
 
 <Button variant="secondary" size="sm" onclick={() => (open = true)}>
-  <UserPlus class="size-4" /> Share
+  <UserPlus class="size-4" /> <span class="max-sm:sr-only">Share</span>
 </Button>
 
 <Dialog bind:open title="Share board">
@@ -87,7 +87,7 @@
             {user.name}
             <button
               type="button"
-              class="rounded-full p-0.5 text-muted hover:bg-white/10 hover:text-ink"
+              class="rounded-full p-0.5 text-muted hover:bg-white/10 hover:text-ink pointer-coarse:p-2"
               aria-label={`Remove ${user.name}`}
               onclick={() => (selected = selected.filter((id) => id !== user.id))}
             >

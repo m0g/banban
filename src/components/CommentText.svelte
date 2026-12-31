@@ -23,7 +23,7 @@
 {:else}
   <button
     type="button"
-    class="h-9 grow rounded-lg border border-line bg-canvas px-3 text-left text-sm text-muted transition-colors hover:border-white/20"
+    class="h-9 grow rounded-lg border border-line bg-canvas px-3 text-left text-sm text-muted transition-colors hover:border-white/20 pointer-coarse:h-11"
     onclick={() => (showForm = true)}
   >
     Write a comment…

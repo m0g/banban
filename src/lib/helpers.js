@@ -13,45 +13,8 @@ export const clickOutside = (callback) => (element) => {
   return () => document.body.removeEventListener('click', onClick);
 };
 
-const LONG_PRESS_MS = 100;
-
-/**
- * Attachment calling back after a touch is held. The touch is then replayed so that the drag
- * and drop zone, which the callback is expected to enable, picks it up.
- * @param {() => void} callback
- * @returns {import('svelte/attachments').Attachment<HTMLElement>}
- */
-export const longpress = (callback) => (element) => {
-  /** @type {number | undefined} */
-  let timeout;
-
-  function cancel() {
-    window.clearTimeout(timeout);
-    window.removeEventListener('touchmove', cancel);
-  }
-
-  /** @param {TouchEvent} e */
-  function onTouchStart(e) {
-    e.stopPropagation();
-    if (!e.isTrusted) return; // the replayed touch
-
-    window.addEventListener('touchmove', cancel);
-    timeout = window.setTimeout(() => {
-      window.removeEventListener('touchmove', cancel);
-      callback();
-      window.setTimeout(() => element.dispatchEvent(e), 0);
-    }, LONG_PRESS_MS);
-  }
-
-  element.addEventListener('touchstart', onTouchStart);
-  element.addEventListener('touchend', cancel);
-
-  return () => {
-    cancel();
-    element.removeEventListener('touchstart', onTouchStart);
-    element.removeEventListener('touchend', cancel);
-  };
-};
+/** On touch screens, dragging only starts after a long press, to allow scrolling. */
+export const TOUCH_DRAG_DELAY_MS = 200;
 
 const POSITION_STEP = 32;
 

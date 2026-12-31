@@ -23,7 +23,11 @@
         <UserAvatar user={data.user} class="size-20 text-2xl" />
         <div class="flex min-w-0 grow flex-col gap-2">
           <h2 class="text-sm font-medium">Profile picture</h2>
-          <Dropzone action="?/avatar" label="Drop an image here, or click to browse" />
+          <Dropzone
+            action="?/avatar"
+            label="Drop an image here, or click to browse"
+            touchLabel="Choose an image"
+          />
         </div>
       </section>
       <form

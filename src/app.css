@@ -113,6 +113,11 @@
     @apply prose prose-sm max-w-none wrap-anywhere prose-invert focus:outline-none prose-headings:mt-3 prose-headings:mb-1 prose-headings:first:mt-0 prose-h1:text-xl prose-h2:text-lg prose-p:my-1 prose-a:text-primary-500 prose-pre:bg-canvas prose-ul:my-2 prose-li:my-0;
   }
 
+  /* iOS zooms in on fields with a font size below 16px */
+  .editor-prose[contenteditable='true'] {
+    @apply pointer-coarse:text-base;
+  }
+
   .editor-prose > :first-child {
     margin-top: 0;
   }
@@ -130,9 +135,9 @@
     );
   }
 
-  /* Set on drag and drop zones by svelte-dnd-action */
+  /* Set on drag and drop zones by svelte-dnd-action. Tall enough to easily drop in empty lists */
   .drop-target {
-    @apply rounded-lg bg-white/5;
+    @apply min-h-28! rounded-lg bg-white/5;
   }
 
   #dnd-action-dragged-el {

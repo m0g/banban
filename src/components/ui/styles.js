@@ -11,10 +11,11 @@ const VARIANTS = {
   'danger-ghost': 'text-danger-ink hover:bg-danger/25'
 };
 
+// Larger on touch screens, where fingers need bigger targets
 const SIZES = {
-  sm: 'h-8 px-3 text-sm',
-  md: 'h-9 px-4 text-sm',
-  icon: 'size-8'
+  sm: 'h-8 px-3 text-sm pointer-coarse:h-10',
+  md: 'h-9 px-4 text-sm pointer-coarse:h-11',
+  icon: 'size-8 pointer-coarse:size-10'
 };
 
 /**
@@ -38,4 +39,4 @@ export const floatingClass = `z-60 rounded-xl border border-line bg-raised shado
 export const menuClass = `${floatingClass} min-w-52 p-1.5 text-sm`;
 
 export const menuItemClass =
-  'flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 outline-none select-none data-disabled:cursor-default data-disabled:opacity-50 data-highlighted:bg-white/10';
+  'flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 outline-none pointer-coarse:py-3 select-none data-disabled:cursor-default data-disabled:opacity-50 data-highlighted:bg-white/10';

@@ -2,23 +2,22 @@
   import MessageSquare from '@lucide/svelte/icons/message-square';
   import Paperclip from '@lucide/svelte/icons/paperclip';
   import TextAlignStart from '@lucide/svelte/icons/text-align-start';
-  import { longpress } from '#lib/helpers.js';
   import ChecklistIcon from './ChecklistIcon.svelte';
 
-  /** @type {{ card: import('#lib/types.d.ts').CardSummary, onLongPress: () => void }} */
-  let { card, onLongPress } = $props();
+  /** @type {{ card: import('#lib/types.d.ts').CardSummary }} */
+  let { card } = $props();
   const { attachments, comments } = $derived(card._count);
   const hasDetails = $derived(
     card.hasDesc || attachments > 0 || comments > 0 || card.checklists.length > 0
   );
 </script>
 
-<div class="rounded-lg" {@attach longpress(onLongPress)}>
+<div class="rounded-lg">
   <a
     href={`/cards/${card.id}`}
     draggable="false"
     data-sveltekit-preload-data="tap"
-    class="flex flex-col gap-2 rounded-lg bg-raised px-3 py-2.5 text-sm shadow-card transition-colors hover:bg-hover"
+    class="flex flex-col gap-2 rounded-lg bg-raised px-3 py-2.5 text-sm shadow-card transition-colors [-webkit-touch-callout:none] hover:bg-hover"
   >
     <span class="leading-snug wrap-anywhere">{card.name}</span>
     {#if hasDetails}

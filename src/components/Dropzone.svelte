@@ -3,8 +3,13 @@
   import Dropzone from 'dropzone';
   import { refreshAll } from '$app/navigation';
 
-  /** @type {{ action: string, cardId?: string, label?: string }} */
-  let { action, cardId, label = 'Drop files here, or click to browse' } = $props();
+  /** @type {{ action: string, cardId?: string, label?: string, touchLabel?: string }} */
+  let {
+    action,
+    cardId,
+    label = 'Drop files here, or click to browse',
+    touchLabel = 'Choose files'
+  } = $props();
   let errorMessage = $state('');
   let uploading = $state(false);
 
@@ -40,7 +45,12 @@
     class="dz-message flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-white/20 px-4 py-4 text-sm text-muted transition-colors group-[.dz-drag-hover]:border-primary-500 group-[.dz-drag-hover]:bg-primary-500/10 group-[.dz-drag-hover]:text-ink hover:border-white/40 hover:text-ink"
   >
     <Upload class="size-4" />
-    {uploading ? 'Uploading…' : label}
+    {#if uploading}
+      Uploading…
+    {:else}
+      <span class="pointer-coarse:hidden">{label}</span>
+      <span class="not-pointer-coarse:hidden">{touchLabel}</span>
+    {/if}
   </button>
   {#if cardId}
     <input type="hidden" name="cardId" value={cardId} />

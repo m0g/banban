@@ -12,16 +12,18 @@
   import Checklist from './Checklist.svelte';
   import DeleteCard from './DeleteCard.svelte';
   import EditableName from './EditableName.svelte';
+  import MoveCard from './MoveCard.svelte';
   import NewChecklist from './NewChecklist.svelte';
   import { buttonClass, dialogClass, overlayClass } from './ui/styles.js';
 
   /**
    * @type {{
    *   card: import('#lib/types.d.ts').CardData,
-   *   user: import('#lib/types.d.ts').PublicUser
+   *   user: import('#lib/types.d.ts').PublicUser,
+   *   lists: import('#lib/types.d.ts').ListData[]
    * }}
    */
-  let { card, user } = $props();
+  let { card, user, lists } = $props();
 
   /** @type {HTMLElement | null} */
   let content = $state(null);
@@ -34,7 +36,7 @@
       bind:ref={content}
       class={[
         dialogClass,
-        'top-3 max-h-[calc(100dvh-1.5rem)] max-w-3xl sm:top-[6vh] sm:max-h-[88dvh]'
+        'max-w-3xl overscroll-contain max-sm:top-0 max-sm:h-dvh max-sm:w-full max-sm:rounded-none max-sm:border-0 sm:top-[6vh] sm:max-h-[88dvh]'
       ]}
       aria-describedby={undefined}
       onOpenAutoFocus={(e) => {
@@ -55,9 +57,10 @@
               class="text-xl leading-tight font-bold tracking-tight"
             />
           </Dialog.Title>
-          <p class="text-sm text-muted">
-            In list <span class="font-medium text-ink">{card.list?.name}</span>
-          </p>
+          <div class="flex items-center gap-2.5 text-sm text-muted">
+            <span class="shrink-0">In list</span>
+            <MoveCard {card} {lists} />
+          </div>
         </div>
         <Dialog.Close class={buttonClass('ghost', 'icon')} aria-label="Close">
           <X class="size-4" />
