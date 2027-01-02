@@ -1,10 +1,10 @@
 <script>
   import { fromAction } from 'svelte/attachments';
   import { setContext } from 'svelte';
-  import { dndzone } from 'svelte-dnd-action';
-  import { refreshAll } from '$app/navigation';
-  import { send } from '#lib/api.js';
-  import { hueOf, nextPosition, positionAt, TOUCH_DRAG_DELAY_MS } from '#lib/helpers.js';
+  import { dndzone, TRIGGERS } from 'svelte-dnd-action';
+  import { refresh, send } from '#lib/api.js';
+  import { hueOf, TOUCH_DRAG_DELAY_MS } from '#lib/helpers.js';
+  import { live } from '#lib/live.svelte.js';
   import AvatarStack from './AvatarStack.svelte';
   import CardModal from './CardModal.svelte';
   import Header from './Header.svelte';
@@ -29,8 +29,9 @@
 
   const flipDurationMs = 200;
 
-  // Overridden while dragging, reset whenever fresh data is loaded
-  let lists = $derived(board.lists);
+  // What is being dragged, until it is saved: changes made by others meanwhile are displayed after
+  let draggedLists = $state.raw(/** @type {ListData[] | null} */ (null));
+  const lists = $derived(draggedLists ?? board.lists);
 
   // Scroll snapping would fight the scrolling of svelte-dnd-action near the edges
   let dragging = $state(false);
@@ -62,10 +63,38 @@
     if (dragging) cancel(e);
   }
 
+  let pendingMoves = 0;
+  /** @type {Promise<unknown>} */
+  let lastMove = Promise.resolve();
+
+  /** Saves moves in the order they were made. @param {string} url @param {Record<string, string>} fields */
+  async function saveMove(url, fields) {
+    pendingMoves++;
+    lastMove = lastMove.then(() => send('PUT', url, fields));
+    await lastMove;
+    await refresh().catch(() => {});
+    pendingMoves--;
+    showLatest();
+  }
+
+  /** Goes back to the saved lists, unless there are moves left to save. */
+  function showLatest() {
+    if (!dragging && pendingMoves === 0) draggedLists = null;
+  }
+
+  /**
+   * Dragging with the keyboard saves each step, then ends without anything to save.
+   * @param {CustomEvent<import('svelte-dnd-action').DndEvent>} e
+   */
+  function hasStopped(e) {
+    dragging = e.detail.info.trigger !== TRIGGERS.DRAG_STOPPED;
+    if (!dragging) showLatest();
+    return !dragging;
+  }
+
   /** @param {CustomEvent<import('svelte-dnd-action').DndEvent<ListData>>} e */
   function onListsConsider(e) {
-    dragging = true;
-    lists = e.detail.items;
+    if (!hasStopped(e)) draggedLists = e.detail.items;
   }
 
   /** @param {CustomEvent<import('svelte-dnd-action').DndEvent<ListData>>} e */
@@ -74,12 +103,8 @@
     const index = items.findIndex(({ id }) => id === info.id);
 
     dragging = false;
-    lists = items;
-    if (index === -1) return;
-
-    const pos = positionAt(items, index);
-    lists = items.with(index, { ...items[index], pos });
-    if (!(await send('PUT', `/lists/${info.id}`, { pos }))) await refreshAll();
+    draggedLists = items;
+    if (index !== -1) await saveMove(`/lists/${info.id}`, { after: items[index - 1]?.id ?? '' });
   }
 
   /**
@@ -87,13 +112,12 @@
    * @param {CustomEvent<import('svelte-dnd-action').DndEvent<CardSummary>>} e
    */
   function onCardsConsider(listId, e) {
-    dragging = true;
-    setCards(listId, e.detail.items);
+    if (!hasStopped(e)) setCards(listId, e.detail.items);
   }
 
   /** @param {string} listId @param {CardSummary[]} cards */
   function setCards(listId, cards) {
-    lists = lists.map((list) => (list.id === listId ? { ...list, cards } : list));
+    draggedLists = lists.map((list) => (list.id === listId ? { ...list, cards } : list));
   }
 
   /**
@@ -109,9 +133,7 @@
     setCards(listId, items);
     if (index === -1) return;
 
-    const pos = positionAt(items, index);
-    setCards(listId, items.with(index, { ...items[index], pos }));
-    if (!(await send('PUT', `/cards/${info.id}`, { pos, listId }))) await refreshAll();
+    await saveMove(`/cards/${info.id}`, { listId, after: items[index - 1]?.id ?? '' });
   }
 </script>
 
@@ -119,7 +141,7 @@
 
 <main class="board-tint flex min-h-0 grow flex-col" style:--hue={hueOf(board.id)}>
   <Header name={board.name}>
-    <AvatarStack users={board.users} />
+    <AvatarStack users={board.users} online={live.online} />
     <ShareBoardModal {board} {users} />
   </Header>
   <div
@@ -151,7 +173,7 @@
         />
       {/each}
     </section>
-    <NewList boardId={board.id} pos={nextPosition(lists)} />
+    <NewList boardId={board.id} />
   </div>
 </main>
 

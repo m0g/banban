@@ -2,9 +2,7 @@
   import Check from '@lucide/svelte/icons/check';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import { DropdownMenu } from 'bits-ui';
-  import { refreshAll } from '$app/navigation';
-  import { send } from '#lib/api.js';
-  import { nextPosition } from '#lib/helpers.js';
+  import { refresh, send } from '#lib/api.js';
   import { menuClass, menuItemClass } from './ui/styles.js';
 
   /**
@@ -18,8 +16,8 @@
   /** Moves the card to the end of the list. @param {import('#lib/types.d.ts').ListData} list */
   async function moveTo(list) {
     if (list.id === card.list?.id) return;
-    await send('PUT', `/cards/${card.id}`, { listId: list.id, pos: nextPosition(list.cards) });
-    await refreshAll();
+    await send('PUT', `/cards/${card.id}`, { listId: list.id });
+    await refresh();
   }
 </script>
 

@@ -1,23 +1,56 @@
 import { applyAction } from '$app/forms';
 import { refreshAll } from '$app/navigation';
 
+/** @type {Promise<void> | undefined} */
+let current;
+/** @type {Promise<void> | undefined} */
+let next;
+
 /**
- * Calls one of our endpoints and tells whether it succeeded.
+ * Loads the data of the page again. Resolves once everything saved before the call is displayed:
+ * SvelteKit drops a refresh when another one starts, so they run one after the other.
+ * @returns {Promise<void>}
+ */
+export function refresh() {
+  if (!current) {
+    current = refreshAll().finally(() => (current = undefined));
+    return current;
+  }
+
+  next ??= current
+    .catch(() => {})
+    .then(() => {
+      next = undefined;
+      return refresh();
+    });
+  return next;
+}
+
+/**
+ * Calls one of our endpoints and returns the status of the response, or 0 without a response.
  * @param {'POST' | 'PUT' | 'DELETE'} method
  * @param {string} url
  * @param {Record<string, string | number>} [fields]
  */
-export async function send(method, url, fields = {}) {
+export async function sendForStatus(method, url, fields = {}) {
   const body = new FormData();
   for (const [name, value] of Object.entries(fields)) body.append(name, String(value));
 
   try {
     // DELETE requests carry no fields, but do need a content type for the CSRF check
-    const response = await fetch(url, { method, body });
-    return response.ok;
+    return (await fetch(url, { method, body })).status;
   } catch {
-    return false;
+    return 0;
   }
+}
+
+/**
+ * Calls one of our endpoints and tells whether it succeeded.
+ * @param {Parameters<typeof sendForStatus>} args
+ */
+export async function send(...args) {
+  const status = await sendForStatus(...args);
+  return status >= 200 && status < 300;
 }
 
 /**
@@ -31,7 +64,7 @@ export function stayOnPage(onSuccess) {
     async ({ result }) => {
       if (result.type === 'redirect' || result.type === 'success') {
         formElement.reset();
-        await refreshAll();
+        await refresh();
         onSuccess();
       } else {
         await applyAction(result);

@@ -1,7 +1,7 @@
 <script>
   import Upload from '@lucide/svelte/icons/upload';
   import Dropzone from 'dropzone';
-  import { refreshAll } from '$app/navigation';
+  import { refresh } from '#lib/api.js';
 
   /** @type {{ action: string, cardId?: string, label?: string, touchLabel?: string }} */
   let {
@@ -24,7 +24,7 @@
     instance.on('error', (file) => (errorMessage = `${file.name} could not be uploaded`));
     instance.on('complete', (file) => {
       instance.removeFile(file);
-      refreshAll();
+      refresh();
     });
     instance.on('queuecomplete', () => (uploading = false));
 

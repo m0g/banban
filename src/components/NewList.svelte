@@ -7,8 +7,8 @@
   import Button from './ui/Button.svelte';
   import Input from './ui/Input.svelte';
 
-  /** @type {{ boardId: string, pos: number }} */
-  let { boardId, pos } = $props();
+  /** @type {{ boardId: string }} */
+  let { boardId } = $props();
   const ui = getContext('ui');
 
   const close = () => (ui.openForm = null);
@@ -33,7 +33,6 @@
       autofocus
     />
     <input type="hidden" name="boardId" value={boardId} />
-    <input type="hidden" name="pos" value={pos} />
     <div class="flex gap-1">
       <Button type="submit" size="sm">Add list</Button>
       <Button variant="ghost" size="sm" onclick={close}>Cancel</Button>

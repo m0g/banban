@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { error } from '@sveltejs/kit';
 import { requireCard, requireUser } from '#lib/server/access.js';
+import { publish } from '#lib/server/events.js';
 import { requiredText } from '#lib/server/form.js';
 import prisma from '#lib/server/prisma.js';
 import { deleteFile, saveFile } from '#lib/server/storage.js';
@@ -9,7 +10,7 @@ import { deleteFile, saveFile } from '#lib/server/storage.js';
 export async function POST({ locals, request }) {
   const { id: userId } = requireUser(locals);
   const form = await request.formData();
-  const { id: cardId } = await requireCard(locals, requiredText(form, 'cardId'));
+  const { id: cardId, boardId } = await requireCard(locals, requiredText(form, 'cardId'));
   const file = form.get('file');
   if (!(file instanceof File)) error(400, 'Missing file');
 
@@ -31,5 +32,6 @@ export async function POST({ locals, request }) {
     throw e;
   }
 
+  publish(boardId);
   return Response.json({ success: true });
 }

@@ -24,15 +24,21 @@ export function requiredText(form, name, maxLength) {
 }
 
 /**
- * Reads the position of a list or card.
+ * Reads the id of the item to place another one after: null, sent as an empty field, for the first
+ * place, or undefined when the field is absent.
  * @param {FormData} form
  */
-export function optionalPosition(form) {
-  const value = optionalText(form, 'pos');
-  if (value === undefined) return undefined;
-  const pos = Number(value);
-  if (!Number.isFinite(pos)) error(400, 'Invalid pos');
-  return pos;
+export const optionalAfter = (form) =>
+  form.has('after') ? (optionalText(form, 'after') ?? null) : undefined;
+
+/**
+ * @param {FormData} form
+ * @param {string} name
+ */
+export function requiredInteger(form, name) {
+  const value = Number(requiredText(form, name));
+  if (!Number.isSafeInteger(value)) error(400, `Invalid ${name}`);
+  return value;
 }
 
 export const MAX_HTML_LENGTH = 100_000;

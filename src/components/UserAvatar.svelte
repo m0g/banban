@@ -1,7 +1,12 @@
 <script>
   import { hueOf } from '#lib/helpers.js';
 
-  /** @type {{ user: { id: string, name: string, avatar: string | null } | null, class?: string }} */
+  /**
+   * @type {{
+   *   user: { id: string, name: string, avatar: string | null } | null,
+   *   class?: import('svelte/elements').ClassValue
+   * }}
+   */
   let { user, class: className = 'size-8 text-xs' } = $props();
 
   const initials = $derived(

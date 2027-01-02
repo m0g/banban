@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { requireBoard, requireCard } from './access.js';
 import { sanitize } from './html.js';
+import { byPosition } from './positions.js';
 import prisma from './prisma.js';
 
 /** The only user fields that other users may see. */
@@ -22,17 +23,15 @@ export async function getBoardView(locals, id) {
         name: true,
         users: { select: publicUser },
         lists: {
-          orderBy: { pos: 'asc' },
+          orderBy: [...byPosition],
           select: {
             id: true,
             name: true,
-            pos: true,
             cards: {
-              orderBy: { pos: 'asc' },
+              orderBy: [...byPosition],
               select: {
                 id: true,
                 name: true,
-                pos: true,
                 desc: true,
                 checklists: { select: { checkItems: { select: { state: true } } } },
                 _count: { select: { attachments: true, comments: true } }
@@ -68,6 +67,7 @@ export async function getCardView(locals, id) {
       id: true,
       name: true,
       desc: true,
+      descVersion: true,
       list: { select: { id: true, name: true } },
       attachments: { select: { id: true, url: true, filename: true } },
       checklists: {

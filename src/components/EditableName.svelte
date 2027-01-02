@@ -1,6 +1,5 @@
 <script>
-  import { refreshAll } from '$app/navigation';
-  import { send } from '#lib/api.js';
+  import { refresh, send } from '#lib/api.js';
   import { clickOutside, escapeKey } from '#lib/helpers.js';
   import Input from './ui/Input.svelte';
 
@@ -28,7 +27,7 @@
     e.preventDefault();
 
     if (await send('PUT', url, { name: draft })) {
-      await refreshAll();
+      await refresh();
       showForm = false;
     }
   }

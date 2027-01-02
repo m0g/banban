@@ -2,8 +2,7 @@
   import Check from '@lucide/svelte/icons/check';
   import X from '@lucide/svelte/icons/x';
   import { Checkbox } from 'bits-ui';
-  import { refreshAll } from '$app/navigation';
-  import { send } from '#lib/api.js';
+  import { refresh, send } from '#lib/api.js';
   import EditableName from './EditableName.svelte';
   import { buttonClass } from './ui/styles.js';
 
@@ -17,11 +16,11 @@
   async function onToggle(checked) {
     isChecked = checked;
     await send('PUT', url, { state: checked ? 'complete' : 'incomplete' });
-    await refreshAll();
+    await refresh();
   }
 
   async function onDelete() {
-    if (await send('DELETE', url)) await refreshAll();
+    if (await send('DELETE', url)) await refresh();
   }
 </script>
 

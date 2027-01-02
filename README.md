@@ -39,6 +39,10 @@ Before committing: `npm run format`, `npm run lint` and `npm run check`.
 
 5. Deploy. Migrations run when the container starts, and the image has a health check on `/healthz`.
 
+Boards are updated live through long-lived requests to `/boards/<id>/events`: the proxy must not buffer
+them. It should support HTTP/2, as browsers only open about 6 connections, one per open board, with
+HTTP/1.1.
+
 SQLite allows a single instance: do not scale the app to several replicas. Back up the `/app/data`
 volume regularly.
 

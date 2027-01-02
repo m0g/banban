@@ -1,8 +1,7 @@
 <script>
   import FileText from '@lucide/svelte/icons/file-text';
   import Trash2 from '@lucide/svelte/icons/trash-2';
-  import { refreshAll } from '$app/navigation';
-  import { send } from '#lib/api.js';
+  import { refresh, send } from '#lib/api.js';
   import ConfirmModal from './ConfirmModal.svelte';
   import Button from './ui/Button.svelte';
 
@@ -16,7 +15,7 @@
   async function onConfirm() {
     if (await send('DELETE', `/attachments/${attachment.id}`)) {
       confirming = false;
-      await refreshAll();
+      await refresh();
     }
   }
 </script>

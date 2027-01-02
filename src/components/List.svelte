@@ -3,10 +3,9 @@
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import { DropdownMenu } from 'bits-ui';
   import { fromAction } from 'svelte/attachments';
-  import { refreshAll } from '$app/navigation';
   import { dndzone } from 'svelte-dnd-action';
-  import { send } from '#lib/api.js';
-  import { nextPosition, TOUCH_DRAG_DELAY_MS } from '#lib/helpers.js';
+  import { refresh, send } from '#lib/api.js';
+  import { TOUCH_DRAG_DELAY_MS } from '#lib/helpers.js';
   import Card from './Card.svelte';
   import EditableName from './EditableName.svelte';
   import NewCard from './NewCard.svelte';
@@ -32,7 +31,7 @@
 
   async function deleteList() {
     await send('DELETE', `/boards/${boardId}/lists/${list.id}`);
-    await refreshAll();
+    await refresh();
   }
 </script>
 
@@ -85,5 +84,5 @@
       <Card {card} />
     {/each}
   </div>
-  <NewCard listId={list.id} pos={nextPosition(list.cards)} />
+  <NewCard listId={list.id} />
 </div>

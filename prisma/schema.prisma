@@ -63,6 +63,7 @@ model Card {
   boardId     String?
   pos         Float          @default(0)
   desc        String?
+  descVersion Int          @default(0) // incremented on each change, to detect conflicts
   actions     Action[]
   date        DateTime     @default(now())
   attachments Attachment[]

@@ -1,4 +1,5 @@
 import { requireBoard } from '#lib/server/access.js';
+import { publish } from '#lib/server/events.js';
 import { requiredText } from '#lib/server/form.js';
 import prisma from '#lib/server/prisma.js';
 
@@ -14,5 +15,6 @@ export async function PUT({ params, request, locals }) {
   });
   await prisma.board.update({ where: { id: board.id }, data: { users: { connect: users } } });
 
+  publish(board.id);
   return Response.json({ success: true });
 }

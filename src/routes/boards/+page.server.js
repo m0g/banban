@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { requireUser } from '#lib/server/access.js';
 import { requiredText } from '#lib/server/form.js';
 import prisma from '#lib/server/prisma.js';
+import { byPosition } from '#lib/server/positions.js';
 import { publicUser } from '#lib/server/views.js';
 
 /** @type {import('./$types').PageServerLoad} */
@@ -14,7 +15,7 @@ export const load = async ({ locals }) => ({
       name: true,
       users: { select: publicUser },
       lists: {
-        orderBy: { pos: 'asc' },
+        orderBy: [...byPosition],
         select: { id: true, _count: { select: { cards: true } } }
       }
     }

@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { requireCheckList, requireUser } from '#lib/server/access.js';
+import { publish } from '#lib/server/events.js';
 import { requiredText } from '#lib/server/form.js';
 import prisma from '#lib/server/prisma.js';
 
@@ -15,6 +16,7 @@ export const actions = {
       data: { name, state: 'incomplete', checkListId: checkList.id, userId }
     });
 
+    publish(checkList.boardId);
     redirect(303, `/cards/${checkList.cardId}`);
   }
 };

@@ -79,6 +79,17 @@ Core entities managed by Prisma:
 - Read form fields with `src/lib/server/form.js`
 - HTML displayed with `{@html}` must go through `sanitize` (`src/lib/server/html.js`) on the server
 
+### Real-time collaboration
+
+- `src/lib/server/events.js` tells the open pages that a board changed (Server-Sent Events), and
+  `src/lib/live.svelte.js` loads their data again. Events never carry board data
+- Every handler that changes a board, or anything in it, must call `publish` after saving
+- In components, reload data with `refresh` (`src/lib/api.js`), not `refreshAll`
+- Positions are computed by the server (`src/lib/server/positions.js`): clients send the id of the
+  item to place another one `after`
+- Descriptions have a version (`descVersion`): saving over a newer one answers 409
+- Connections are kept in memory: this only works with a single instance, like SQLite
+
 ### File Upload System
 
 - `src/lib/server/storage.js` is the only module that touches the storage directory

@@ -1,6 +1,5 @@
 <script>
-  import { refreshAll } from '$app/navigation';
-  import { send } from '#lib/api.js';
+  import { refresh, send } from '#lib/api.js';
   import ConfirmModal from './ConfirmModal.svelte';
 
   /** @type {{ comment: { id: string, text: string }, canDelete: boolean }} */
@@ -10,7 +9,7 @@
   async function onConfirm() {
     if (await send('DELETE', `/comments/${comment.id}`)) {
       confirming = false;
-      await refreshAll();
+      await refresh();
     }
   }
 </script>

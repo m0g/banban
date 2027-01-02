@@ -16,26 +16,6 @@ export const clickOutside = (callback) => (element) => {
 /** On touch screens, dragging only starts after a long press, to allow scrolling. */
 export const TOUCH_DRAG_DELAY_MS = 200;
 
-const POSITION_STEP = 32;
-
-/**
- * Position for the item at `index`, between its neighbours.
- * @param {{ pos: number }[]} items
- * @param {number} index
- */
-export function positionAt(items, index) {
-  const previous = items[index - 1]?.pos;
-  const next = items[index + 1]?.pos;
-
-  if (previous === undefined && next === undefined) return POSITION_STEP;
-  if (previous === undefined) return next / 2;
-  if (next === undefined) return previous + POSITION_STEP;
-  return (previous + next) / 2;
-}
-
-/** Position for an item appended to the list. @param {{ pos: number }[]} items */
-export const nextPosition = (items) => (items.at(-1)?.pos ?? 0) + POSITION_STEP;
-
 /**
  * Attachment calling back when Escape is pressed inside of the element, which then does not close
  * the dialog around it.

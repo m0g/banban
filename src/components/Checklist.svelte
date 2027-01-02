@@ -2,8 +2,7 @@
   import SquareCheckBig from '@lucide/svelte/icons/square-check-big';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import { Progress } from 'bits-ui';
-  import { refreshAll } from '$app/navigation';
-  import { send } from '#lib/api.js';
+  import { refresh, send } from '#lib/api.js';
   import CheckItem from './CheckItem.svelte';
   import ConfirmModal from './ConfirmModal.svelte';
   import EditableName from './EditableName.svelte';
@@ -22,7 +21,7 @@
   async function onConfirm() {
     if (await send('DELETE', url)) {
       confirming = false;
-      await refreshAll();
+      await refresh();
     }
   }
 </script>

@@ -1,6 +1,5 @@
 <script>
-  import { refreshAll } from '$app/navigation';
-  import { send } from '#lib/api.js';
+  import { refresh, send } from '#lib/api.js';
   import TipTap from './TipTap.svelte';
 
   /** @type {{ cardId: string }} */
@@ -11,7 +10,7 @@
   async function onSubmit(text) {
     if (await send('POST', '/comments', { text, cardId })) {
       showForm = false;
-      await refreshAll();
+      await refresh();
     }
   }
 </script>

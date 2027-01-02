@@ -3,8 +3,7 @@
   import UserPlus from '@lucide/svelte/icons/user-plus';
   import X from '@lucide/svelte/icons/x';
   import { Combobox } from 'bits-ui';
-  import { refreshAll } from '$app/navigation';
-  import { send } from '#lib/api.js';
+  import { refresh, send } from '#lib/api.js';
   import Button from './ui/Button.svelte';
   import Dialog from './ui/Dialog.svelte';
   import Input from './ui/Input.svelte';
@@ -33,7 +32,7 @@
   async function onShare() {
     if (await send('PUT', `/boards/${board.id}`, { user_ids: selected.join(',') })) {
       selected = [];
-      await refreshAll();
+      await refresh();
     }
   }
 </script>
